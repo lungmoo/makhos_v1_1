@@ -1,0 +1,3309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Makhos (หมากฮอส) Hyper Blitz V1.1 — Modern Thai Checkers web application with Google login, Elo rankings, and GitHub Pages support." />
+  <title>MAKHOS HYPER BLITZ V1.1 (หมากฮอส)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f5f7fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef2f6;
+      --border-light: rgba(15, 23, 42, 0.1);
+      --sq-light-bg: #ebe7df;
+      --sq-dark-bg: #334155;
+      --sq-dark-bg-2: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.08), transparent 45%),
+        linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      color: #0f172a;
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', 'Inter', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Crisp Daylight Tournament Cards */
+    .studio-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #e2e8f0;
+      box-shadow:
+        0 10px 28px -12px rgba(15, 23, 42, 0.12),
+        0 2px 6px -1px rgba(15, 23, 42, 0.05);
+      backdrop-filter: blur(10px);
+    }
+
+    /* 8x8 Daylight Architectural Board */
+    .board-frame {
+      padding: 10px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1;
+      box-shadow:
+        0 22px 48px -16px rgba(15, 23, 42, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      width: 100%;
+      max-width: min(84vw, 560px);
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid #475569;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .sq-light {
+      background: linear-gradient(145deg, #f3efe6 0%, #e7e1d5 100%);
+      position: relative;
+    }
+
+    .sq-dark {
+      background: linear-gradient(145deg, #3b4b63 0%, #263347 100%);
+      position: relative;
+    }
+
+    .sq-dark.playable-square {
+      cursor: pointer;
+    }
+
+    .sq-dark:hover.playable-square {
+      box-shadow: inset 0 0 0 2.5px rgba(56, 189, 248, 0.75);
+    }
+
+    .sq-selected {
+      box-shadow: inset 0 0 0 3px #0284c7, inset 0 0 20px rgba(56, 189, 248, 0.45) !important;
+    }
+
+    .sq-forced-piece {
+      animation: forcedPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes forcedPulse {
+      0%, 100% {
+        box-shadow: inset 0 0 0 2.5px rgba(245, 158, 11, 0.9), inset 0 0 12px rgba(245, 158, 11, 0.35);
+      }
+      50% {
+        box-shadow: inset 0 0 0 3.5px rgba(251, 191, 36, 1), inset 0 0 22px rgba(251, 191, 36, 0.6);
+      }
+    }
+
+    .sq-last-move {
+      background: linear-gradient(145deg, #36597a 0%, #254361 100%) !important;
+    }
+
+    /* =====================================================================
+       BESPOKE SCULPTED TOURNAMENT TOKENS (Architectural Ceramic & Metallic Rim)
+       ===================================================================== */
+    .piece-token {
+      width: 78%;
+      height: 78%;
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      overflow: hidden;
+    }
+
+    .playable-square:hover .piece-token {
+      transform: translateY(-1.5px) scale(1.03);
+    }
+
+    /* Player 1: Porcelain Ivory & Brushed Silver-Teal Rim */
+    .token-p1 {
+      background:
+        radial-gradient(circle at 30% 25%, #ffffff 0%, #f1f5f9 45%, #cbd5e1 85%, #94a3b8 100%);
+      border: 2px solid #f8fafc;
+      box-shadow:
+        0 6px 12px rgba(15, 23, 42, 0.45),
+        0 2px 3px rgba(15, 23, 42, 0.3),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 5px rgba(71, 85, 105, 0.35);
+      color: #0f172a;
+    }
+
+    /* Player 2: Smoked Obsidian & Warm Coral-Bronze Rim */
+    .token-p2 {
+      background:
+        radial-gradient(circle at 30% 25%, #475569 0%, #1e293b 42%, #0f172a 85%, #020617 100%);
+      border: 2px solid #f97316;
+      box-shadow:
+        0 6px 12px rgba(2, 6, 23, 0.55),
+        0 2px 3px rgba(2, 6, 23, 0.4),
+        inset 0 2px 3px rgba(255, 255, 255, 0.25),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.65);
+      color: #fdba74;
+    }
+
+    /* Precision Concentric Lathe Grooves inside Token */
+    .token-groove-outer {
+      position: absolute;
+      inset: 13%;
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .token-p1 .token-groove-outer {
+      border: 1.5px solid rgba(14, 116, 144, 0.28);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    .token-p2 .token-groove-outer {
+      border: 1.5px solid rgba(251, 146, 60, 0.42);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .token-core {
+      width: 44%;
+      height: 44%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .token-p1 .token-core {
+      background: linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%);
+      border: 1px solid rgba(2, 132, 199, 0.35);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .token-p2 .token-core {
+      background: linear-gradient(145deg, #334155 0%, #0f172a 100%);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12);
+    }
+
+    /* =====================================================================
+       HOT (ฮอส / KING) CONTINUOUS SPARKLE & SHIMMER ANIMATION
+       ===================================================================== */
+    .token-hot {
+      border: 2.5px solid #f59e0b !important;
+      animation: hotAuraPulse 2.2s ease-in-out infinite;
+    }
+
+    .token-p1.token-hot .token-core {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #f59e0b 100%);
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    .token-p2.token-hot .token-core {
+      background: linear-gradient(135deg, #78350f 0%, #b45309 50%, #f59e0b 100%);
+      border-color: #fcd34d;
+      color: #fef3c7;
+    }
+
+    @keyframes hotAuraPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 0 2px rgba(245, 158, 11, 0.85),
+          0 0 14px rgba(245, 158, 11, 0.65),
+          0 6px 12px rgba(15, 23, 42, 0.45);
+      }
+      50% {
+        box-shadow:
+          0 0 0 3px rgba(251, 191, 36, 1),
+          0 0 24px rgba(251, 191, 36, 0.95),
+          0 6px 14px rgba(15, 23, 42, 0.5);
+      }
+    }
+
+    /* Continuous Diagonal Metallic Sheen Sweep across Hot pieces */
+    .hot-sheen {
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.15) 35%,
+        rgba(255, 251, 235, 0.85) 50%,
+        rgba(255, 255, 255, 0.15) 65%,
+        transparent 100%
+      );
+      transform: rotate(28deg);
+      pointer-events: none;
+      z-index: 3;
+      animation: sheenSweep 2.6s ease-in-out infinite;
+    }
+
+    @keyframes sheenSweep {
+      0% {
+        left: -90%;
+      }
+      55%, 100% {
+        left: 145%;
+      }
+    }
+
+    /* Twinkling 4-point Star Sparkles on Hot pieces */
+    .hot-sparkle {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      pointer-events: none;
+      z-index: 4;
+      animation: starTwinkle 1.8s ease-in-out infinite;
+    }
+
+    .hot-sparkle-1 {
+      top: 10%;
+      right: 14%;
+      animation-delay: 0s;
+    }
+
+    .hot-sparkle-2 {
+      bottom: 12%;
+      left: 15%;
+      width: 9px;
+      height: 9px;
+      animation-delay: 0.65s;
+    }
+
+    .hot-sparkle-3 {
+      top: 18%;
+      left: 18%;
+      width: 8px;
+      height: 8px;
+      animation-delay: 1.2s;
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% {
+        transform: scale(0.25) rotate(0deg);
+        opacity: 0.15;
+      }
+      50% {
+        transform: scale(1.15) rotate(45deg);
+        opacity: 1;
+      }
+    }
+
+    /* Move Target Markers */
+    .move-dot {
+      width: 32%;
+      height: 32%;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.92);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.85);
+      pointer-events: none;
+    }
+
+    .capture-ring {
+      width: 78%;
+      height: 78%;
+      border-radius: 9999px;
+      border: 3px dashed #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
+      pointer-events: none;
+      animation: spinSlow 7s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Clean Light Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean broadcast mode hides top bar & non-essential chrome */
+    body.clean-broadcast .broadcast-hide {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Daylight Header Bar -->
+  <header class="broadcast-hide sticky top-0 z-30 border-b border-slate-200/90 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <!-- Brand Identity (Clean V1.0 badge, no ESPORTS label) -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-50 via-white to-amber-50 border border-slate-200 shadow-sm">
+          <span class="text-lg font-black tracking-tighter text-slate-900">ฮอส</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900" data-i18n="brandTitle">MAKHOS HYPER BLITZ</span>
+            <span class="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-slate-700">V1.1</span>
+          </div>
+          <p class="text-xs text-slate-500" data-i18n="brandSubtitle">Thai Checkers • 8x8 • 3:00 + 2s Fischer • 10s Shot Clock</p>
+        </div>
+      </div>
+
+      <!-- Primary Navigation & Audio / Auth / Language Controls -->
+      <nav class="flex flex-wrap items-center gap-2">
+        <button id="navPlayBtn" onclick="switchMainTab('play')" class="nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-sky-500 bg-sky-50 text-sky-700 shadow-xs">
+          <span data-i18n="navPlay">Play Arena</span>
+        </button>
+        <button id="navSpectateBtn" onclick="switchMainTab('spectate')" class="nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:text-amber-700">
+          <span class="inline-block h-2 w-2 rounded-full bg-rose-500 mr-1.5 animate-pulse"></span>
+          <span data-i18n="navSpectate">Spectate</span>
+        </button>
+        <button id="openRulesBtn" onclick="openRulesModal()" class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:text-sky-700">
+          <span data-i18n="navRules">Rules / กติกา</span>
+        </button>
+        <button id="openProfileBtn" onclick="openProfileModal('profile')" class="rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition border border-slate-200 bg-white text-slate-700 hover:border-amber-400 hover:text-amber-800 flex items-center gap-2">
+          <img id="headerAvatarImg" src="" alt="" class="hidden h-5 w-5 rounded-full object-cover border border-slate-300" onerror="this.classList.add('hidden')" />
+          <span id="headerAvatarFallback" class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[10px] font-extrabold text-slate-700">G</span>
+          <span id="headerAuthLabel" data-i18n="profileRankBtn">Profile & Rank</span>
+        </button>
+        <button id="googleAuthBtn" onclick="handleAuthAction()" class="rounded-xl px-3 py-2 text-xs font-bold transition border border-sky-600 bg-sky-600 text-white hover:bg-sky-700 shadow-xs">
+          <span id="googleAuthLabel" data-i18n="signInGoogle">Google Sign-In</span>
+        </button>
+
+        <!-- Sound Toggle Button -->
+        <button id="soundToggleBtn" onclick="toggleSound()" class="rounded-xl px-3 py-2 text-xs font-bold transition border border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:text-sky-700 flex items-center gap-1.5" title="Toggle Sound Effects">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel" class="hidden sm:inline" data-i18n="soundOn">SFX On</span>
+        </button>
+
+        <!-- Language Switcher (EN default, switchable to ไทย) -->
+        <div class="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Language Switcher">
+          <button id="langEnBtn" onclick="setLanguage('en')" class="rounded-lg px-2.5 py-1.5 text-xs font-bold transition bg-slate-900 text-white shadow-xs">EN</button>
+          <button id="langThBtn" onclick="setLanguage('th')" class="rounded-lg px-2.5 py-1.5 text-xs font-bold transition text-slate-600 hover:text-slate-900">ไทย</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Application Shell -->
+  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-4 sm:py-6">
+    <!-- ==================== PLAY ARENA VIEW ==================== -->
+    <section id="playView" class="space-y-4">
+      <!-- Mode & Match Setup Bar -->
+      <div class="broadcast-hide studio-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1" data-i18n="gameModeLabel">Mode:</span>
+          <button id="modeAiBtn" onclick="setPlayMode('ai')" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-sky-500 bg-sky-50 text-sky-700">
+            <span data-i18n="modeVsAi">vs AI Bot</span>
+          </button>
+          <button id="modeLocalBtn" onclick="setPlayMode('local')" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900">
+            <span data-i18n="modePassPlay">2P Local</span>
+          </button>
+
+          <!-- AI Difficulty Selector -->
+          <div id="aiDiffGroup" class="flex items-center gap-1 ml-1 pl-2 border-l border-slate-200">
+            <span class="text-[11px] text-slate-500 hidden sm:inline" data-i18n="aiDiffLabel">AI:</span>
+            <button id="diffCasualBtn" onclick="setAiDifficulty('casual')" class="rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-slate-200 bg-white text-slate-600" data-i18n="diffCasual">Casual</button>
+            <button id="diffCompBtn" onclick="setAiDifficulty('competitive')" class="rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-amber-400 bg-amber-50 text-amber-800" data-i18n="diffCompetitive">Competitive</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="startNewMatch(false)" class="rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm hover:bg-slate-800 transition" data-i18n="newMatchBtn">
+            New Blitz Match
+          </button>
+          <button id="tiebreakBtn" onclick="startTiebreakSuddenDeath()" class="hidden rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm hover:brightness-105 transition" data-i18n="startTiebreakBtn">
+            Start Sudden Death (60s + 1s)
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div id="matchStatusBanner" class="studio-card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-l-4 border-l-sky-500">
+        <div class="flex items-center gap-2.5">
+          <span id="statusDot" class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+          <span id="statusText" class="text-xs sm:text-sm font-bold text-slate-900">Player 1 (Ivory) to move</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="forcedBadge" class="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 animate-pulse" data-i18n="forcedCaptureBadge">FORCED CAPTURE</span>
+          <span id="chainBadge" class="hidden rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700" data-i18n="chainActiveBadge">MULTI-JUMP CHAIN</span>
+          <span id="clockFormatBadge" class="rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-mono-num font-semibold text-slate-700">180s • +2s • 10s SC</span>
+        </div>
+      </div>
+
+      <!-- Main 3-Column Arena Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left Column: Player 2 (Obsidian) & Player 1 (Ivory) HUDs -->
+        <div class="lg:col-span-4 space-y-3">
+          <!-- Player 2 HUD -->
+          <div id="p2Card" class="studio-card rounded-2xl p-4 transition border border-slate-200">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative shrink-0">
+                  <img id="p2AvatarImg" src="" alt="" class="hidden h-11 w-11 rounded-full object-cover ring-2 ring-orange-400 border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('p2AvatarFallback').classList.remove('hidden');" />
+                  <div id="p2AvatarFallback" class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-sm font-black text-orange-300 ring-2 ring-orange-400">AI</div>
+                  <span id="p2FlagBadge" class="absolute -bottom-1 -right-1 rounded-full bg-white border border-slate-200 px-1 text-[11px] leading-tight shadow-xs">🤖</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span id="p2Name" class="text-sm font-extrabold text-slate-900 truncate">Player 2 (AI)</span>
+                    <span id="p2YouBadge" class="hidden rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-black tracking-wide text-white shadow-xs">YOU</span>
+                    <span id="p2TurnTag" class="hidden rounded bg-orange-100 border border-orange-300 px-1.5 py-0.5 text-[10px] font-bold text-orange-800" data-i18n="turnTag">TURN</span>
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span id="p2RankBadge" class="rounded-md border px-1.5 py-0.2 text-[10px] font-extrabold bg-amber-50 border-amber-300 text-amber-800">Gold</span>
+                    <span id="p2EloBadge" class="font-mono-num text-[11px] font-bold text-slate-600">1350 ELO</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="southSideDesc">Back Rank: Row 8 • Moves Down</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div id="p2Clock" class="font-mono-num text-2xl font-extrabold text-slate-900">03:00.0</div>
+                <span class="inline-block rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-600" id="p2IncLabel">+2s / move</span>
+              </div>
+            </div>
+
+            <!-- Shot Clock Bar P2 -->
+            <div class="mt-3">
+              <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                <span data-i18n="shotClockLabel">Shot Clock (10s)</span>
+                <span id="p2ShotText" class="font-mono-num font-bold text-slate-800">10.0s</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+                <div id="p2ShotBar" class="h-full w-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-100"></div>
+              </div>
+            </div>
+
+            <!-- Piece Counters P2 -->
+            <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between">
+                <span class="text-slate-500" data-i18n="piecesRemaining">Pieces</span>
+                <span id="p2PiecesCount" class="font-mono-num font-bold text-slate-900">8</span>
+              </div>
+              <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2 flex items-center justify-between">
+                <span class="text-amber-800 font-medium" data-i18n="hotCountLabel">Hot (ฮอส)</span>
+                <span id="p2HotCount" class="font-mono-num font-bold text-amber-700">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Player 1 HUD -->
+          <div id="p1Card" class="studio-card rounded-2xl p-4 transition border-2 border-sky-500">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative shrink-0">
+                  <img id="p1AvatarImg" src="" alt="" class="hidden h-11 w-11 rounded-full object-cover ring-2 ring-sky-500 border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('p1AvatarFallback').classList.remove('hidden');" />
+                  <div id="p1AvatarFallback" class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-sm font-black text-sky-800 ring-2 ring-sky-500 border border-slate-300">P1</div>
+                  <span id="p1FlagBadge" class="absolute -bottom-1 -right-1 rounded-full bg-white border border-slate-200 px-1 text-[11px] leading-tight shadow-xs">🌐</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span id="p1Name" class="text-sm font-extrabold text-slate-900 truncate">Player 1 (You)</span>
+                    <span id="p1YouBadge" class="rounded-md bg-sky-600 px-1.5 py-0.5 text-[10px] font-black tracking-wide text-white shadow-xs">YOU</span>
+                    <span id="p1TurnTag" class="rounded bg-sky-100 border border-sky-300 px-1.5 py-0.5 text-[10px] font-bold text-sky-800" data-i18n="turnTag">TURN</span>
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span id="p1RankBadge" class="rounded-md border px-1.5 py-0.2 text-[10px] font-extrabold bg-slate-100 border-slate-300 text-slate-700">Silver</span>
+                    <span id="p1EloBadge" class="font-mono-num text-[11px] font-bold text-sky-700">1200 ELO</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="northSideDesc">Back Rank: Row 1 • Moves Up</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div id="p1Clock" class="font-mono-num text-2xl font-extrabold text-sky-700">03:00.0</div>
+                <span class="inline-block rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-600" id="p1IncLabel">+2s / move</span>
+              </div>
+            </div>
+
+            <!-- Shot Clock Bar P1 -->
+            <div class="mt-3">
+              <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                <span data-i18n="shotClockLabel">Shot Clock (10s)</span>
+                <span id="p1ShotText" class="font-mono-num font-bold text-sky-700">10.0s</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+                <div id="p1ShotBar" class="h-full w-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-100"></div>
+              </div>
+            </div>
+
+            <!-- Piece Counters P1 -->
+            <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between">
+                <span class="text-slate-500" data-i18n="piecesRemaining">Pieces</span>
+                <span id="p1PiecesCount" class="font-mono-num font-bold text-slate-900">8</span>
+              </div>
+              <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2 flex items-center justify-between">
+                <span class="text-amber-800 font-medium" data-i18n="hotCountLabel">Hot (ฮอส)</span>
+                <span id="p1HotCount" class="font-mono-num font-bold text-amber-700">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Draw Counters Card -->
+          <div class="studio-card rounded-2xl px-4 py-3 text-xs">
+            <div class="flex items-center justify-between text-slate-600">
+              <span data-i18n="noProgressLabel">No-Capture/Promo Moves (Draw @ 40)</span>
+              <span id="noProgressVal" class="font-mono-num font-bold text-slate-900">0 / 40</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-slate-600">
+              <span data-i18n="repetitionLabel">Position Repetition (Draw @ 3)</span>
+              <span id="repetitionVal" class="font-mono-num font-bold text-slate-900">1 / 3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Column: 8x8 Makhos Board -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-center">
+          <div class="board-frame">
+            <div id="playBoard" class="board-grid" role="grid" aria-label="Makhos 8x8 Board"></div>
+          </div>
+
+          <!-- Branch Selection Bar when multiple capture chains share destination -->
+          <div id="branchSelectorBox" class="hidden mt-3 w-full max-w-[560px] rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 shadow-sm">
+            <p class="text-xs font-bold text-amber-900 mb-2" data-i18n="chooseBranchPrompt">Multiple capture paths available to this square. Choose chain:</p>
+            <div id="branchButtons" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Move Log & Match Controls -->
+        <div class="lg:col-span-3 space-y-3">
+          <div class="studio-card rounded-2xl p-4 flex flex-col h-[460px]">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700" data-i18n="moveLogTitle">Match Log & Events</h2>
+              <span id="moveCountBadge" class="rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-slate-700">0 events</span>
+            </div>
+            <div id="moveLogList" class="mt-2.5 flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+          </div>
+
+          <div class="studio-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <button onclick="claimDrawIfEligible()" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 transition" data-i18n="claimDrawBtn">
+              Claim Draw
+            </button>
+            <button onclick="resignMatch()" class="flex-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition" data-i18n="resignBtn">
+              Resign
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPECTATOR VIEW ==================== -->
+    <section id="spectateView" class="hidden space-y-4">
+      <!-- Broadcast Control Bar -->
+      <div class="studio-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-extrabold text-rose-700">
+            <span class="h-2 w-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span data-i18n="liveBroadcastTag">LIVE FEED</span>
+          </span>
+
+          <!-- Match Selector -->
+          <button id="specMatch1Btn" onclick="selectSpectateMatch(0)" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-sky-500 bg-sky-50 text-sky-700">
+            <span data-i18n="specMatch1Label">Match #01 • Grand Finals</span>
+          </button>
+          <button id="specMatch2Btn" onclick="selectSpectateMatch(1)" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900">
+            <span data-i18n="specMatch2Label">Match #02 • Blitz Semifinal</span>
+          </button>
+          <button id="specMatch3Btn" onclick="selectSpectateMatch(2)" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900">
+            <span data-i18n="specMatch3Label">Match #03 • Hot Endgame Showdown</span>
+          </button>
+        </div>
+
+        <!-- Broadcast Overlay Toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="toggleRayGuideBtn" onclick="toggleRayGuides()" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-amber-300 bg-amber-50 text-amber-800">
+            <span data-i18n="rayGuidesBtn">Threat / Ray Guides: ON</span>
+          </button>
+          <button id="toggleCleanHudBtn" onclick="toggleCleanBroadcast()" class="rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-700 hover:border-sky-400">
+            <span data-i18n="cleanHudBtn">Clean Broadcast HUD</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Exit Clean Broadcast Floating Pill -->
+      <div id="cleanExitBar" class="hidden fixed top-3 right-3 z-40">
+        <button onclick="toggleCleanBroadcast()" class="rounded-full border border-slate-300 bg-white/95 px-4 py-1.5 text-xs font-bold text-slate-800 shadow-lg backdrop-blur-md hover:bg-slate-50">
+          <span data-i18n="exitCleanHudBtn">Show Broadcast HUD</span>
+        </button>
+      </div>
+
+      <!-- Spectator Status Overlay Banner -->
+      <div class="studio-card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-l-4 border-l-amber-500">
+        <div class="flex items-center gap-2.5">
+          <span class="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700" data-i18n="readOnlyTag">READ-ONLY SPECTATOR</span>
+          <span id="specStatusText" class="text-xs sm:text-sm font-bold text-slate-900">Watching Match #01</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="specForcedAlert" class="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 animate-pulse" data-i18n="specForcedAlert">FORCED CAPTURE ALERT</span>
+          <span id="specChainAlert" class="hidden rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700" data-i18n="chainActiveBadge">MULTI-JUMP CHAIN</span>
+          <button onclick="restartSpectateMatch()" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-sky-400" data-i18n="replayMatchBtn">Replay Feed</button>
+        </div>
+      </div>
+
+      <!-- Spectator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Competitor HUDs -->
+        <div class="lg:col-span-4 space-y-3">
+          <!-- Spec P2 -->
+          <div id="specP2Card" class="studio-card rounded-2xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="h-3.5 w-3.5 rounded-full bg-slate-900 ring-2 ring-orange-400"></span>
+                <div>
+                  <div id="specP2Name" class="text-sm font-extrabold text-slate-900">Player B</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="southSideDesc">Back Rank: Row 8 • Moves Down</div>
+                </div>
+              </div>
+              <div id="specP2Clock" class="font-mono-num text-xl font-extrabold text-slate-900">02:42.0</div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-2.5">
+              <span><span data-i18n="piecesRemaining">Pieces</span>: <strong id="specP2Pieces" class="font-mono-num text-slate-900">7</strong></span>
+              <span><span data-i18n="hotCountLabel">Hot (ฮอส)</span>: <strong id="specP2Hot" class="font-mono-num text-amber-700">1</strong></span>
+            </div>
+          </div>
+
+          <!-- Spec P1 -->
+          <div id="specP1Card" class="studio-card rounded-2xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="h-3.5 w-3.5 rounded-full bg-slate-100 ring-2 ring-sky-500 border border-slate-300"></span>
+                <div>
+                  <div id="specP1Name" class="text-sm font-extrabold text-slate-900">Player A</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="northSideDesc">Back Rank: Row 1 • Moves Up</div>
+                </div>
+              </div>
+              <div id="specP1Clock" class="font-mono-num text-xl font-extrabold text-sky-700">02:48.5</div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-2.5">
+              <span><span data-i18n="piecesRemaining">Pieces</span>: <strong id="specP1Pieces" class="font-mono-num text-slate-900">7</strong></span>
+              <span><span data-i18n="hotCountLabel">Hot (ฮอส)</span>: <strong id="specP1Hot" class="font-mono-num text-amber-700">1</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Read-Only 8x8 Broadcast Board -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-center">
+          <div class="board-frame">
+            <div id="spectateBoard" class="board-grid cursor-default" aria-label="Spectator Makhos Board"></div>
+          </div>
+        </div>
+
+        <!-- Right: Broadcast Play-by-Play Feed -->
+        <div class="lg:col-span-3">
+          <div class="studio-card rounded-2xl p-4 flex flex-col h-[430px]">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-700 pb-2.5 border-b border-slate-200" data-i18n="broadcastFeedTitle">Broadcast Commentary Log</h2>
+            <div id="specLogList" class="mt-2.5 flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subtle GitHub Pages Ready Footer -->
+    <footer class="broadcast-hide mt-8 border-t border-slate-200/80 pt-4 pb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-700">MAKHOS HYPER BLITZ V1.1</span>
+        <span>•</span>
+        <span data-i18n="githubReadyNote">Static Single-File Build — Ready for GitHub Pages</span>
+      </div>
+      <div class="font-mono-num text-[11px] text-slate-400">index.html • Firebase Auth + Firestore + Storage</div>
+    </footer>
+  </main>
+
+  <!-- ==================== PROFILE & LEADERBOARD MODAL ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
+    <div class="studio-card relative w-full max-w-4xl rounded-3xl border border-slate-200 p-5 sm:p-7 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-amber-50 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-800" data-i18n="profileBadge">PLAYER PROFILE & RANKINGS</span>
+            <span id="backendModePill" class="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-600">Guest / Local Mode</span>
+          </div>
+          <h2 class="mt-1.5 text-xl sm:text-2xl font-black text-slate-900" data-i18n="profileModalTitle">Profile, Stats & Leaderboard</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="modalTabProfileBtn" onclick="switchProfileModalTab('profile')" class="rounded-xl px-3.5 py-1.5 text-xs font-bold border border-sky-500 bg-sky-50 text-sky-700" data-i18n="tabProfile">My Profile</button>
+          <button id="modalTabLeaderboardBtn" onclick="switchProfileModalTab('leaderboard')" class="rounded-xl px-3.5 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900" data-i18n="tabLeaderboard">Leaderboard</button>
+          <button onclick="closeProfileModal()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition" data-i18n="closeBtn">Close ✕</button>
+        </div>
+      </div>
+
+      <div id="profileStatusMessage" class="hidden mt-3 rounded-xl border px-3.5 py-2 text-xs font-bold"></div>
+
+      <!-- Profile Tab -->
+      <div id="profileTabContent" class="mt-5 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Avatar & Identity Editor -->
+          <div class="md:col-span-5 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3.5">
+            <div class="flex items-center gap-3.5">
+              <div class="relative shrink-0">
+                <img id="editAvatarPreview" src="" alt="" class="hidden h-16 w-16 rounded-full object-cover ring-2 ring-sky-500 border border-slate-200" onerror="this.classList.add('hidden'); document.getElementById('editAvatarFallback').classList.remove('hidden');" />
+                <div id="editAvatarFallback" class="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 text-lg font-black text-white ring-2 ring-sky-500">P1</div>
+                <span id="editFlagPreview" class="absolute -bottom-1 -right-1 rounded-full bg-white border border-slate-200 px-1.5 py-0.5 text-sm shadow-xs">🌐</span>
+              </div>
+              <div>
+                <div id="profileCurrentTier" class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-extrabold bg-slate-200/80 border-slate-300 text-slate-800">Silver</div>
+                <div id="profileCurrentElo" class="mt-1 font-mono-num text-lg font-black text-slate-900">1200 ELO</div>
+                <div id="profileAuthStateText" class="text-[11px] text-slate-500" data-i18n="guestModeHint">Playing as Guest (Sign in with Google to save cloud stats)</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="displayNameLabel">Display Name</label>
+              <input id="profileNameInput" type="text" maxlength="24" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-sky-500 focus:outline-none" placeholder="Player Name" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="countryLabel">Country / Region</label>
+              <select id="profileCountrySelect" onchange="updateProfileFlagPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:border-sky-500 focus:outline-none">
+                <option value="TH">🇹🇭 Thailand (ไทย)</option>
+                <option value="JP">🇯🇵 Japan (日本)</option>
+                <option value="US">🇺🇸 United States</option>
+                <option value="GB">🇬🇧 United Kingdom</option>
+                <option value="SG">🇸🇬 Singapore</option>
+                <option value="KR">🇰🇷 South Korea</option>
+                <option value="MY">🇲🇾 Malaysia</option>
+                <option value="VN">🇻🇳 Vietnam</option>
+                <option value="DE">🇩🇪 Germany</option>
+                <option value="FR">🇫🇷 France</option>
+                <option value="AU">🇦🇺 Australia</option>
+                <option value="BR">🇧🇷 Brazil</option>
+                <option value="UN">🌐 International</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="avatarUploadLabel">Upload Profile Avatar (PNG/JPG/WEBP, max 1.5MB)</label>
+              <input id="profileAvatarFile" type="file" accept="image/*" onchange="handleAvatarFileChange(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-700 hover:file:bg-slate-100" />
+            </div>
+
+            <button onclick="saveProfileChanges()" class="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-slate-800 transition" data-i18n="saveProfileBtn">
+              Save Profile
+            </button>
+          </div>
+
+          <!-- Stats & Match History -->
+          <div class="md:col-span-7 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statRating">Elo Rating</div>
+                <div id="statRatingVal" class="mt-1 font-mono-num text-xl font-black text-sky-700">1200</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statWinRate">Win Rate</div>
+                <div id="statWinRateVal" class="mt-1 font-mono-num text-xl font-black text-emerald-700">0.0%</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statMatches">Matches</div>
+                <div id="statMatchesVal" class="mt-1 font-mono-num text-xl font-black text-slate-900">0</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statRecord">W - L - D</div>
+                <div id="statRecordVal" class="mt-1 font-mono-num text-sm font-extrabold text-slate-800 pt-1">0 - 0 - 0</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-3">
+                <div class="text-[11px] font-semibold text-amber-800" data-i18n="statStreak">Streak / Best</div>
+                <div id="statStreakVal" class="mt-1 font-mono-num text-sm font-extrabold text-amber-900">0 / 0</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statMaxCombo">Max Jump Combo</div>
+                <div id="statComboVal" class="mt-1 font-mono-num text-sm font-extrabold text-slate-900">0</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                <div class="text-[11px] font-semibold text-slate-500" data-i18n="statHotTotal">Hot (ฮอส) Crowned</div>
+                <div id="statHotVal" class="mt-1 font-mono-num text-sm font-extrabold text-amber-700">0</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5" data-i18n="matchHistoryTitle">Recent Match History</h3>
+              <div id="matchHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Tab -->
+      <div id="leaderboardTabContent" class="hidden mt-5">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3" data-i18n="lbPlayerCol">Player</th>
+                <th class="py-3 px-3" data-i18n="lbTierCol">Rank Tier</th>
+                <th class="py-3 px-3 text-right" data-i18n="lbEloCol">Elo</th>
+                <th class="py-3 px-3 text-right" data-i18n="lbWinRateCol">Win %</th>
+                <th class="py-3 px-3 text-right" data-i18n="lbMatchesCol">Played</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RULES MODAL / PAGE ==================== -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
+    <div class="studio-card relative w-full max-w-4xl rounded-3xl border border-slate-200 p-5 sm:p-7 my-auto max-h-[92vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <span class="rounded-full bg-sky-50 border border-sky-200 px-2.5 py-0.5 text-[11px] font-bold text-sky-700" data-i18n="rulesBadge">OFFICIAL BLITZ RULEBOOK</span>
+          <h2 id="rulesModalTitle" class="mt-1.5 text-xl sm:text-2xl font-black text-slate-900" data-i18n="rulesTitle">Makhos (หมากฮอส) Hyper Blitz Rules</h2>
+        </div>
+        <button onclick="closeRulesModal()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition" data-i18n="closeBtn">
+          Close ✕
+        </button>
+      </div>
+
+      <!-- Rules Sections Grid -->
+      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm leading-relaxed">
+        <!-- 1. Overview & Clock -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+          <h3 class="text-sm font-extrabold text-sky-700 mb-2" data-i18n="ruleSec1Title">1. Overview & Blitz Clock</h3>
+          <p class="text-slate-600" data-i18n="ruleSec1Body"></p>
+        </div>
+
+        <!-- 2. Pieces & Forced Capture -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+          <h3 class="text-sm font-extrabold text-amber-700 mb-2" data-i18n="ruleSec2Title">2. Pieces & Forced Capture (เบี้ย & ฮอส)</h3>
+          <p class="text-slate-600" data-i18n="ruleSec2Body"></p>
+        </div>
+
+        <!-- 3. Draw & Tiebreak -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 md:col-span-2">
+          <h3 class="text-sm font-extrabold text-emerald-700 mb-1.5" data-i18n="ruleSec3Title">3. Draw Conditions & Sudden Death Tiebreak</h3>
+          <p class="text-slate-600" data-i18n="ruleSec3Body"></p>
+        </div>
+      </div>
+
+      <!-- 4. Interactive Mini-Board Guide -->
+      <div class="mt-5 rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900" data-i18n="demoTitle">4. Interactive Tactical Board Guide</h3>
+            <p id="demoCaption" class="text-xs text-slate-500"></p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="presetForcedBtn" onclick="setRulesPreset('forced')" class="rounded-xl px-3 py-1.5 text-xs font-bold border border-sky-500 bg-sky-50 text-sky-700" data-i18n="presetForced">Forced Capture</button>
+            <button id="presetHotBtn" onclick="setRulesPreset('hot')" class="rounded-xl px-3 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900" data-i18n="presetHot">Hot Long Line</button>
+            <button id="presetChainBtn" onclick="setRulesPreset('chain')" class="rounded-xl px-3 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900" data-i18n="presetChain">Multi-Jump Chain</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+          <div class="board-frame !max-w-[290px] sm:!max-w-[310px] !p-2">
+            <div id="rulesMiniBoard" class="board-grid"></div>
+          </div>
+          <div class="space-y-2.5 text-xs text-slate-600 flex-1">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-4 w-4 rounded-full bg-slate-100 border-2 border-slate-400 shadow-xs"></span>
+              <span data-i18n="legendP1">Player 1 Ivory Token (Promoted Hot glows & sparkles in gold)</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-4 w-4 rounded-full bg-slate-900 border-2 border-orange-500 shadow-xs"></span>
+              <span data-i18n="legendP2">Player 2 Obsidian Token (Promoted Hot glows & sparkles in gold)</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-4 w-4 rounded-full border-2 border-dashed border-amber-500 bg-amber-400/20"></span>
+              <span data-i18n="legendCapture">Mandatory Capture Landing / Target</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-block h-4 w-4 rounded-full bg-sky-400 border border-white shadow-xs"></span>
+              <span data-i18n="legendSlide">Legal Slide / Hot Diagonal Line</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       0. ZERO-DEPENDENCY WEB AUDIO TACTILE SOUND ENGINE (SFX)
+       ========================================================================= */
+    let soundEnabled = localStorage.getItem("makhos_sfx") !== "off";
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem("makhos_sfx", soundEnabled ? "on" : "off");
+      updateSoundToggleUI();
+      if (soundEnabled) playSelectSound();
+    }
+
+    function updateSoundToggleUI() {
+      const icon = document.getElementById("soundIcon");
+      const label = document.getElementById("soundLabel");
+      if (icon) icon.textContent = soundEnabled ? "🔊" : "🔇";
+      if (label) label.textContent = soundEnabled ? t("soundOn") : t("soundOff");
+    }
+
+    // Subtle crisp ceramic tap when selecting a piece
+    function playSelectSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(680, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.045);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    // Warm tactile wooden/ceramic clack on every piece move
+    function playMoveSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Low body thud
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.075);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+
+      // Crisp ceramic top click
+      const clickOsc = ctx.createOscillator();
+      const clickGain = ctx.createGain();
+      clickOsc.type = "sine";
+      clickOsc.frequency.setValueAtTime(1150, now);
+      clickOsc.frequency.exponentialRampToValueAtTime(480, now + 0.03);
+      clickGain.gain.setValueAtTime(0.11, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      clickOsc.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      clickOsc.start(now);
+      clickOsc.stop(now + 0.04);
+    }
+
+    // Punchy double-impact capture sound (pitch rises on multi-jump combos)
+    function playCaptureSound(comboIndex = 1) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const pitchBoost = Math.min(comboIndex - 1, 4) * 90;
+
+      // First impact (jump over)
+      const osc1 = ctx.createOscillator();
+      const g1 = ctx.createGain();
+      osc1.type = "triangle";
+      osc1.frequency.setValueAtTime(280 + pitchBoost, now);
+      osc1.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+      g1.gain.setValueAtTime(0.24, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc1.connect(g1);
+      g1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.07);
+
+      // Second impact (landing slam)
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(460 + pitchBoost, now + 0.055);
+      osc2.frequency.exponentialRampToValueAtTime(180 + pitchBoost * 0.5, now + 0.14);
+      g2.gain.setValueAtTime(0.26, now + 0.055);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(now + 0.055);
+      osc2.stop(now + 0.16);
+    }
+
+    // Crystalline shimmering chime when crowned Hot (ฮอส)
+    function playPromoteHotSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [587.33, 880.0, 1174.66, 1567.98]; // D5, A5, D6, G6 shimmer
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const tStart = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, tStart);
+        gain.gain.setValueAtTime(0.13, tStart);
+        gain.gain.exponentialRampToValueAtTime(0.001, tStart + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(tStart);
+        osc.stop(tStart + 0.36);
+      });
+    }
+
+    // Subtle tick warning in final 4 seconds of shot clock
+    function playTickSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(980, now);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.035);
+    }
+
+    // Victory fanfare chord
+    function playVictorySound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        const tStart = now + idx * 0.08;
+        osc.frequency.setValueAtTime(freq, tStart);
+        gain.gain.setValueAtTime(0.14, tStart);
+        gain.gain.exponentialRampToValueAtTime(0.001, tStart + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(tStart);
+        osc.stop(tStart + 0.46);
+      });
+    }
+
+    /* =========================================================================
+       0B. FIREBASE INTEGRATION (AUTH GOOGLE + FIRESTORE + STORAGE + FALLBACK)
+       ========================================================================= */
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAXjr49doL3j_DaeNdP6OdSuegLcXdkXOI",
+      authDomain: "online-multiplayer-chess-57022.firebaseapp.com",
+      projectId: "online-multiplayer-chess-57022",
+      storageBucket: "online-multiplayer-chess-57022.firebasestorage.app",
+      messagingSenderId: "23531098092",
+      appId: "1:23531098092:web:b240935bf76de85387fac9"
+    };
+
+    const COUNTRY_FLAGS = {
+      TH: "🇹🇭",
+      JP: "🇯🇵",
+      US: "🇺🇸",
+      GB: "🇬🇧",
+      SG: "🇸🇬",
+      KR: "🇰🇷",
+      MY: "🇲🇾",
+      VN: "🇻🇳",
+      DE: "🇩🇪",
+      FR: "🇫🇷",
+      AU: "🇦🇺",
+      BR: "🇧🇷",
+      UN: "🌐"
+    };
+
+    function getFlagEmoji(code) {
+      return COUNTRY_FLAGS[code] || "🌐";
+    }
+
+    function getRankTier(rating) {
+      if (rating >= 1800) return { key: "tierGrandmaster", label: "Grandmaster", cls: "bg-rose-100 border-rose-300 text-rose-800" };
+      if (rating >= 1600) return { key: "tierMaster", label: "Master", cls: "bg-purple-100 border-purple-300 text-purple-800" };
+      if (rating >= 1400) return { key: "tierPlatinum", label: "Platinum", cls: "bg-cyan-100 border-cyan-300 text-cyan-800" };
+      if (rating >= 1250) return { key: "tierGold", label: "Gold", cls: "bg-amber-100 border-amber-300 text-amber-800" };
+      if (rating >= 1100) return { key: "tierSilver", label: "Silver", cls: "bg-slate-200 border-slate-300 text-slate-800" };
+      return { key: "tierBronze", label: "Bronze", cls: "bg-orange-100 border-orange-300 text-orange-800" };
+    }
+
+    function calcEloRating(playerRating, opponentRating, score) {
+      const kFactor = 32;
+      const expected = 1 / (1 + Math.pow(10, (opponentRating - playerRating) / 400));
+      return Math.max(600, Math.round(playerRating + kFactor * (score - expected)));
+    }
+
+    let userProfile = {
+      uid: "guest-local",
+      isSignedIn: false,
+      displayName: "Guest Player",
+      photoURL: "",
+      country: "TH",
+      rating: 1200,
+      matches: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      maxCombo: 0,
+      hotPromotions: 0,
+      history: []
+    };
+
+    let pendingAvatarDataUrl = null;
+    let pendingAvatarFile = null;
+    let leaderboardCache = [
+      { uid: "bot-grandmaster", displayName: "SiamHotMaster", photoURL: "", country: "TH", rating: 1840, wins: 54, losses: 14, draws: 3, matches: 71 },
+      { uid: "bot-platinum", displayName: "KuroBlitz", photoURL: "", country: "JP", rating: 1465, wins: 29, losses: 17, draws: 2, matches: 48 },
+      { uid: "bot-gold", displayName: "MekongTactic", photoURL: "", country: "TH", rating: 1310, wins: 19, losses: 15, draws: 1, matches: 35 }
+    ];
+
+    let fbModule = null;
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbStorage = null;
+    let firebaseReady = false;
+    let matchStatsTracker = { p1MaxCombo: 0, p1HotPromoted: 0, recorded: false };
+
+    function isFirebaseConfigured() {
+      return (
+        FIREBASE_CONFIG.apiKey &&
+        !FIREBASE_CONFIG.apiKey.startsWith("YOUR_") &&
+        FIREBASE_CONFIG.projectId &&
+        !FIREBASE_CONFIG.projectId.startsWith("YOUR_")
+      );
+    }
+
+    async function initFirebaseBackend() {
+      if (!isFirebaseConfigured()) {
+        updateBackendPill(false);
+        syncProfileToUi();
+        return;
+      }
+
+      try {
+        const [authMod, fsMod, stMod, appMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js")
+        ]);
+
+        fbModule = { authMod, fsMod, stMod, appMod };
+        fbApp = appMod.initializeApp(FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(fbApp);
+        fbDb = fsMod.getFirestore(fbApp);
+        fbStorage = stMod.getStorage(fbApp);
+        firebaseReady = true;
+        updateBackendPill(true);
+
+        authMod.onAuthStateChanged(fbAuth, async (user) => {
+          if (user) {
+            await loadOrCreateCloudProfile(user);
+          } else {
+            userProfile.uid = "guest-local";
+            userProfile.isSignedIn = false;
+            userProfile.displayName = currentLang === "th" ? "ผู้เล่นทั่วไป" : "Guest Player";
+            userProfile.photoURL = "";
+            userProfile.rating = 1200;
+            userProfile.matches = 0;
+            userProfile.wins = 0;
+            userProfile.losses = 0;
+            userProfile.draws = 0;
+            userProfile.currentStreak = 0;
+            userProfile.bestStreak = 0;
+            userProfile.maxCombo = 0;
+            userProfile.hotPromotions = 0;
+            userProfile.history = [];
+            syncProfileToUi();
+          }
+          await refreshLeaderboardCache();
+        });
+      } catch (err) {
+        console.warn("Firebase init fallback:", err);
+        firebaseReady = false;
+        updateBackendPill(false);
+      }
+    }
+
+    function updateBackendPill(connected) {
+      const pill = document.getElementById("backendModePill");
+      if (!pill) return;
+      pill.textContent = connected ? "Firebase Connected" : "Local / Demo Mode";
+    }
+
+    async function loadOrCreateCloudProfile(user) {
+      if (!firebaseReady || !fbDb) return;
+      const { doc, getDoc, setDoc, collection, getDocs, serverTimestamp } = fbModule.fsMod;
+      const playerRef = doc(fbDb, "players", user.uid);
+      const snap = await getDoc(playerRef);
+
+      if (!snap.exists()) {
+        const fresh = {
+          uid: user.uid,
+          displayName: user.displayName || "Makhos Player",
+          photoURL: user.photoURL || "",
+          country: currentLang === "th" ? "TH" : "UN",
+          rating: 1200,
+          matches: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          currentStreak: 0,
+          bestStreak: 0,
+          maxCombo: 0,
+          hotPromotions: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(playerRef, fresh);
+        userProfile = { ...fresh, isSignedIn: true, history: [] };
+      } else {
+        const d = snap.data();
+        const histSnap = await getDocs(collection(fbDb, "players", user.uid, "history"));
+        const history = histSnap.docs
+          .map((docItem) => docItem.data())
+          .sort((a, b) => (b.playedAt?.seconds || 0) - (a.playedAt?.seconds || 0))
+          .slice(0, 20);
+
+        userProfile = {
+          uid: user.uid,
+          isSignedIn: true,
+          displayName: d.displayName || user.displayName || "Player",
+          photoURL: d.photoURL || user.photoURL || "",
+          country: d.country || "TH",
+          rating: typeof d.rating === "number" ? d.rating : 1200,
+          matches: d.matches || 0,
+          wins: d.wins || 0,
+          losses: d.losses || 0,
+          draws: d.draws || 0,
+          currentStreak: d.currentStreak || 0,
+          bestStreak: d.bestStreak || 0,
+          maxCombo: d.maxCombo || 0,
+          hotPromotions: d.hotPromotions || 0,
+          history
+        };
+      }
+      syncProfileToUi();
+    }
+
+    async function handleAuthAction() {
+      if (!firebaseReady || !fbAuth) {
+        showProfileMessage(t("firebaseDemoNotice"), "info");
+        openProfileModal("profile");
+        return;
+      }
+
+      const { GoogleAuthProvider, signInWithPopup, signOut } = fbModule.authMod;
+      try {
+        if (userProfile.isSignedIn) {
+          await signOut(fbAuth);
+        } else {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(fbAuth, provider);
+        }
+      } catch (err) {
+        showProfileMessage(`Auth error: ${err.message}`, "error");
+        openProfileModal("profile");
+      }
+    }
+
+    function handleAvatarFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showProfileMessage(t("avatarTooLarge"), "error");
+        event.target.value = "";
+        return;
+      }
+      pendingAvatarFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingAvatarDataUrl = reader.result;
+        applyAvatarToImg(document.getElementById("editAvatarPreview"), document.getElementById("editAvatarFallback"), pendingAvatarDataUrl, userProfile.displayName);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfileChanges() {
+      const nameVal = (document.getElementById("profileNameInput").value || "").trim() || "Makhos Player";
+      const countryVal = document.getElementById("profileCountrySelect").value || "UN";
+      let nextPhotoUrl = userProfile.photoURL;
+
+      if (pendingAvatarFile && firebaseReady && fbStorage && userProfile.isSignedIn) {
+        try {
+          const { ref, uploadBytes, getDownloadURL } = fbModule.stMod;
+          const sRef = ref(fbStorage, `avatars/${userProfile.uid}`);
+          await uploadBytes(sRef, pendingAvatarFile);
+          nextPhotoUrl = await getDownloadURL(sRef);
+        } catch (err) {
+          showProfileMessage(`Upload error: ${err.message}`, "error");
+          return;
+        }
+      } else if (pendingAvatarDataUrl) {
+        nextPhotoUrl = pendingAvatarDataUrl;
+      }
+
+      userProfile.displayName = nameVal;
+      userProfile.country = countryVal;
+      userProfile.photoURL = nextPhotoUrl;
+      pendingAvatarFile = null;
+      pendingAvatarDataUrl = null;
+      document.getElementById("profileAvatarFile").value = "";
+
+      if (firebaseReady && fbDb && userProfile.isSignedIn) {
+        try {
+          const { doc, updateDoc, serverTimestamp } = fbModule.fsMod;
+          await updateDoc(doc(fbDb, "players", userProfile.uid), {
+            displayName: nameVal,
+            country: countryVal,
+            photoURL: nextPhotoUrl,
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          showProfileMessage(`Save error: ${err.message}`, "error");
+          return;
+        }
+      }
+
+      syncProfileToUi();
+      await refreshLeaderboardCache();
+      showProfileMessage(t("profileSavedMsg"), "success");
+    }
+
+    async function refreshLeaderboardCache() {
+      const baseBots = [
+        { uid: "bot-grandmaster", displayName: "SiamHotMaster", photoURL: "", country: "TH", rating: 1840, wins: 54, losses: 14, draws: 3, matches: 71 },
+        { uid: "bot-platinum", displayName: "KuroBlitz", photoURL: "", country: "JP", rating: 1465, wins: 29, losses: 17, draws: 2, matches: 48 },
+        { uid: "bot-gold", displayName: "MekongTactic", photoURL: "", country: "TH", rating: 1310, wins: 19, losses: 15, draws: 1, matches: 35 }
+      ];
+
+      let rows = [...baseBots];
+      if (firebaseReady && fbDb) {
+        try {
+          const { collection, getDocs } = fbModule.fsMod;
+          const snap = await getDocs(collection(fbDb, "players"));
+          const cloudPlayers = snap.docs.map((d) => d.data());
+          if (cloudPlayers.length > 0) {
+            rows = cloudPlayers;
+          }
+        } catch (e) {
+          // fallback to local/demo rows
+        }
+      }
+
+      const selfRow = {
+        uid: userProfile.uid,
+        displayName: userProfile.displayName,
+        photoURL: userProfile.photoURL,
+        country: userProfile.country,
+        rating: userProfile.rating,
+        wins: userProfile.wins,
+        losses: userProfile.losses,
+        draws: userProfile.draws,
+        matches: userProfile.matches
+      };
+
+      const filtered = rows.filter((r) => r.uid !== selfRow.uid);
+      filtered.push(selfRow);
+      filtered.sort((a, b) => (b.rating || 1200) - (a.rating || 1200));
+      leaderboardCache = filtered.slice(0, 20);
+      renderLeaderboardTable();
+    }
+
+    async function recordMatchOutcome(winner) {
+      if (matchStatsTracker.recorded) return;
+      matchStatsTracker.recorded = true;
+
+      const oppRating = playState.mode === "ai" ? (playState.aiDiff === "competitive" ? 1420 : 1180) : 1200;
+      const oppName = playState.mode === "ai" ? t("p2Ai") : t("p2Local");
+
+      let score = 0.5;
+      let resTag = "DRAW";
+      if (winner === 1) {
+        score = 1;
+        resTag = "WIN";
+      } else if (winner === 2) {
+        score = 0;
+        resTag = "LOSS";
+      }
+
+      const oldRating = userProfile.rating;
+      const newRating = calcEloRating(oldRating, oppRating, score);
+      const delta = newRating - oldRating;
+      const isWin = score === 1;
+      const isLoss = score === 0;
+      const nextStreak = isWin ? userProfile.currentStreak + 1 : 0;
+
+      userProfile.rating = newRating;
+      userProfile.matches += 1;
+      if (isWin) userProfile.wins += 1;
+      if (isLoss) userProfile.losses += 1;
+      if (score === 0.5) userProfile.draws += 1;
+      userProfile.currentStreak = nextStreak;
+      userProfile.bestStreak = Math.max(userProfile.bestStreak, nextStreak);
+      userProfile.maxCombo = Math.max(userProfile.maxCombo, matchStatsTracker.p1MaxCombo);
+      userProfile.hotPromotions += matchStatsTracker.p1HotPromoted;
+
+      const histEntry = {
+        opponentName: oppName,
+        result: resTag,
+        ratingBefore: oldRating,
+        ratingAfter: newRating,
+        ratingDelta: delta,
+        maxCombo: matchStatsTracker.p1MaxCombo,
+        hotCount: matchStatsTracker.p1HotPromoted,
+        playedAt: { seconds: Math.floor(Date.now() / 1000) }
+      };
+      userProfile.history.unshift(histEntry);
+      if (userProfile.history.length > 20) userProfile.history.pop();
+
+      if (firebaseReady && fbDb && userProfile.isSignedIn) {
+        try {
+          const { doc, updateDoc, collection, addDoc, serverTimestamp } = fbModule.fsMod;
+          await updateDoc(doc(fbDb, "players", userProfile.uid), {
+            rating: userProfile.rating,
+            matches: userProfile.matches,
+            wins: userProfile.wins,
+            losses: userProfile.losses,
+            draws: userProfile.draws,
+            currentStreak: userProfile.currentStreak,
+            bestStreak: userProfile.bestStreak,
+            maxCombo: userProfile.maxCombo,
+            hotPromotions: userProfile.hotPromotions,
+            updatedAt: serverTimestamp()
+          });
+          await addDoc(collection(fbDb, "players", userProfile.uid, "history"), {
+            ...histEntry,
+            playedAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.warn("Failed to sync match stats:", err);
+        }
+      }
+
+      syncProfileToUi();
+      await refreshLeaderboardCache();
+    }
+
+    function applyAvatarToImg(imgEl, fallbackEl, url, fallbackText) {
+      if (!imgEl || !fallbackEl) return;
+      const initials = (fallbackText || "P1").slice(0, 2).toUpperCase();
+      fallbackEl.textContent = initials;
+      if (url && url.trim().length > 0) {
+        imgEl.src = url;
+        imgEl.classList.remove("hidden");
+        fallbackEl.classList.add("hidden");
+      } else {
+        imgEl.classList.add("hidden");
+        fallbackEl.classList.remove("hidden");
+      }
+    }
+
+    function syncProfileToUi() {
+      const authBtnLabel = document.getElementById("googleAuthLabel");
+      if (authBtnLabel) {
+        authBtnLabel.textContent = userProfile.isSignedIn ? t("signOutBtn") : t("signInGoogle");
+      }
+      const headerAuthLabel = document.getElementById("headerAuthLabel");
+      if (headerAuthLabel) {
+        headerAuthLabel.textContent = userProfile.isSignedIn ? userProfile.displayName : t("profileRankBtn");
+      }
+
+      applyAvatarToImg(
+        document.getElementById("headerAvatarImg"),
+        document.getElementById("headerAvatarFallback"),
+        userProfile.photoURL,
+        userProfile.displayName
+      );
+
+      // Arena Player 1 (Human side)
+      const p1Tier = getRankTier(userProfile.rating);
+      document.getElementById("p1Name").textContent = userProfile.displayName;
+      document.getElementById("p1FlagBadge").textContent = getFlagEmoji(userProfile.country);
+      document.getElementById("p1EloBadge").textContent = `${userProfile.rating} ELO`;
+      const p1RankEl = document.getElementById("p1RankBadge");
+      p1RankEl.textContent = t(p1Tier.key);
+      p1RankEl.className = `rounded-md border px-1.5 py-0.2 text-[10px] font-extrabold ${p1Tier.cls}`;
+      applyAvatarToImg(
+        document.getElementById("p1AvatarImg"),
+        document.getElementById("p1AvatarFallback"),
+        userProfile.photoURL,
+        userProfile.displayName
+      );
+
+      // Arena Player 2 (AI or Local P2)
+      if (playState.mode === "ai") {
+        const aiElo = playState.aiDiff === "competitive" ? 1420 : 1180;
+        const aiTier = getRankTier(aiElo);
+        document.getElementById("p2Name").textContent = t("p2Ai");
+        document.getElementById("p2FlagBadge").textContent = "🤖";
+        document.getElementById("p2EloBadge").textContent = `${aiElo} ELO`;
+        const p2RankEl = document.getElementById("p2RankBadge");
+        p2RankEl.textContent = t(aiTier.key);
+        p2RankEl.className = `rounded-md border px-1.5 py-0.2 text-[10px] font-extrabold ${aiTier.cls}`;
+        applyAvatarToImg(document.getElementById("p2AvatarImg"), document.getElementById("p2AvatarFallback"), "", "AI");
+      } else {
+        const p2Tier = getRankTier(1200);
+        document.getElementById("p2Name").textContent = t("p2Local");
+        document.getElementById("p2FlagBadge").textContent = "🌐";
+        document.getElementById("p2EloBadge").textContent = "1200 ELO";
+        const p2RankEl = document.getElementById("p2RankBadge");
+        p2RankEl.textContent = t(p2Tier.key);
+        p2RankEl.className = `rounded-md border px-1.5 py-0.2 text-[10px] font-extrabold ${p2Tier.cls}`;
+        applyAvatarToImg(document.getElementById("p2AvatarImg"), document.getElementById("p2AvatarFallback"), "", "P2");
+      }
+
+      // Profile Modal Fields
+      document.getElementById("profileNameInput").value = userProfile.displayName;
+      document.getElementById("profileCountrySelect").value = userProfile.country;
+      document.getElementById("editFlagPreview").textContent = getFlagEmoji(userProfile.country);
+      document.getElementById("profileCurrentElo").textContent = `${userProfile.rating} ELO`;
+      const tierEl = document.getElementById("profileCurrentTier");
+      tierEl.textContent = t(p1Tier.key);
+      tierEl.className = `inline-block rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${p1Tier.cls}`;
+      document.getElementById("profileAuthStateText").textContent = userProfile.isSignedIn
+        ? t("signedInAsHint", { name: userProfile.displayName })
+        : t("guestModeHint");
+
+      applyAvatarToImg(
+        document.getElementById("editAvatarPreview"),
+        document.getElementById("editAvatarFallback"),
+        pendingAvatarDataUrl || userProfile.photoURL,
+        userProfile.displayName
+      );
+
+      const winRate = userProfile.matches > 0 ? ((userProfile.wins / userProfile.matches) * 100).toFixed(1) : "0.0";
+      document.getElementById("statRatingVal").textContent = userProfile.rating;
+      document.getElementById("statWinRateVal").textContent = `${winRate}%`;
+      document.getElementById("statMatchesVal").textContent = userProfile.matches;
+      document.getElementById("statRecordVal").textContent = `${userProfile.wins} - ${userProfile.losses} - ${userProfile.draws}`;
+      document.getElementById("statStreakVal").textContent = `${userProfile.currentStreak} / ${userProfile.bestStreak}`;
+      document.getElementById("statComboVal").textContent = userProfile.maxCombo;
+      document.getElementById("statHotVal").textContent = userProfile.hotPromotions;
+
+      const histList = document.getElementById("matchHistoryList");
+      histList.innerHTML = "";
+      if (!userProfile.history || userProfile.history.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "text-slate-400 italic";
+        empty.textContent = t("noHistoryYet");
+        histList.appendChild(empty);
+      } else {
+        userProfile.history.forEach((h) => {
+          const row = document.createElement("div");
+          const badgeCls =
+            h.result === "WIN"
+              ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+              : h.result === "LOSS"
+              ? "bg-rose-100 text-rose-800 border-rose-200"
+              : "bg-slate-200 text-slate-800 border-slate-300";
+          const deltaStr = h.ratingDelta >= 0 ? `+${h.ratingDelta}` : `${h.ratingDelta}`;
+          row.className = "flex items-center justify-between rounded-xl bg-white border border-slate-200/80 px-3 py-2 font-mono-num";
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${badgeCls}">${h.result}</span>
+              <span class="font-sans font-semibold text-slate-800">${h.opponentName}</span>
+            </div>
+            <span class="font-bold ${h.ratingDelta >= 0 ? "text-emerald-700" : "text-rose-700"}">${deltaStr} ELO</span>
+          `;
+          histList.appendChild(row);
+        });
+      }
+    }
+
+    function renderLeaderboardTable() {
+      const tbody = document.getElementById("leaderboardTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      leaderboardCache.forEach((p, idx) => {
+        const tr = document.createElement("tr");
+        const isSelf = p.uid === userProfile.uid;
+        if (isSelf) tr.className = "bg-sky-50/70 font-semibold";
+        const tier = getRankTier(p.rating || 1200);
+        const wr = p.matches > 0 ? `${(((p.wins || 0) / p.matches) * 100).toFixed(1)}%` : "0.0%";
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-mono-num font-bold text-slate-500">${idx + 1}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">${getFlagEmoji(p.country)}</span>
+              <span class="text-slate-900 font-bold">${p.displayName}</span>
+              ${isSelf ? '<span class="rounded bg-sky-600 px-1.5 py-0.5 text-[10px] font-black text-white">YOU</span>' : ""}
+            </div>
+          </td>
+          <td class="py-2.5 px-3"><span class="rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${tier.cls}">${t(tier.key)}</span></td>
+          <td class="py-2.5 px-3 text-right font-mono-num font-black text-slate-900">${p.rating || 1200}</td>
+          <td class="py-2.5 px-3 text-right font-mono-num text-slate-700">${wr}</td>
+          <td class="py-2.5 px-3 text-right font-mono-num text-slate-600">${p.matches || 0}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openProfileModal(tab = "profile") {
+      const modal = document.getElementById("profileModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      switchProfileModalTab(tab);
+      syncProfileToUi();
+      refreshLeaderboardCache();
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById("profileModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.getElementById("profileStatusMessage").classList.add("hidden");
+    }
+
+    function switchProfileModalTab(tab) {
+      const profContent = document.getElementById("profileTabContent");
+      const lbContent = document.getElementById("leaderboardTabContent");
+      const profBtn = document.getElementById("modalTabProfileBtn");
+      const lbBtn = document.getElementById("modalTabLeaderboardBtn");
+      if (tab === "leaderboard") {
+        profContent.classList.add("hidden");
+        lbContent.classList.remove("hidden");
+        lbBtn.className = "rounded-xl px-3.5 py-1.5 text-xs font-bold border border-sky-500 bg-sky-50 text-sky-700";
+        profBtn.className = "rounded-xl px-3.5 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      } else {
+        lbContent.classList.add("hidden");
+        profContent.classList.remove("hidden");
+        profBtn.className = "rounded-xl px-3.5 py-1.5 text-xs font-bold border border-sky-500 bg-sky-50 text-sky-700";
+        lbBtn.className = "rounded-xl px-3.5 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      }
+    }
+
+    function updateProfileFlagPreview() {
+      const code = document.getElementById("profileCountrySelect").value;
+      document.getElementById("editFlagPreview").textContent = getFlagEmoji(code);
+    }
+
+    function showProfileMessage(msg, kind) {
+      const box = document.getElementById("profileStatusMessage");
+      box.textContent = msg;
+      box.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-800", "bg-rose-50", "border-rose-300", "text-rose-800", "bg-sky-50", "border-sky-300", "text-sky-800");
+      if (kind === "success") {
+        box.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-800");
+      } else if (kind === "error") {
+        box.classList.add("bg-rose-50", "border-rose-300", "text-rose-800");
+      } else {
+        box.classList.add("bg-sky-50", "border-sky-300", "text-sky-800");
+      }
+    }
+
+    /* =========================================================================
+       1. LOCALIZATION DICTIONARY (Default: 'en', Switchable: 'th')
+       ========================================================================= */
+    const I18N = {
+      en: {
+        brandTitle: "MAKHOS HYPER BLITZ",
+        brandSubtitle: "Thai Checkers • 8x8 • 3:00 + 2s Fischer • 10s Shot Clock",
+        navPlay: "Play Arena",
+        navSpectate: "Spectate",
+        navRules: "Rules / กติกา",
+        profileRankBtn: "Profile & Rank",
+        signInGoogle: "Google Sign-In",
+        signOutBtn: "Sign Out",
+        soundOn: "SFX On",
+        soundOff: "Muted",
+        gameModeLabel: "Mode:",
+        modeVsAi: "vs AI Bot",
+        modePassPlay: "2P Local",
+        aiDiffLabel: "AI:",
+        diffCasual: "Casual",
+        diffCompetitive: "Competitive",
+        newMatchBtn: "New Blitz Match",
+        startTiebreakBtn: "Start Sudden Death (60s + 1s)",
+        forcedCaptureBadge: "FORCED CAPTURE",
+        chainActiveBadge: "MULTI-JUMP CHAIN",
+        turnTag: "TURN",
+        northSideDesc: "Back Rank: Row 1 • Moves Up",
+        southSideDesc: "Back Rank: Row 8 • Moves Down",
+        shotClockLabel: "Shot Clock (10s)",
+        piecesRemaining: "Pieces",
+        hotCountLabel: "Hot (ฮอส)",
+        noProgressLabel: "No-Capture/Promo Moves (Draw @ 40)",
+        repetitionLabel: "Position Repetition (Draw @ 3)",
+        chooseBranchPrompt: "Multiple capture paths reach this square. Select chain:",
+        moveLogTitle: "Match Log & Events",
+        claimDrawBtn: "Claim Draw",
+        resignBtn: "Resign",
+        liveBroadcastTag: "LIVE FEED",
+        specMatch1Label: "Match #01 • Grand Finals",
+        specMatch2Label: "Match #02 • Blitz Semifinal",
+        specMatch3Label: "Match #03 • Hot Endgame Showdown",
+        rayGuidesOn: "Threat / Ray Guides: ON",
+        rayGuidesOff: "Threat / Ray Guides: OFF",
+        cleanHudBtn: "Clean Broadcast HUD",
+        exitCleanHudBtn: "Show Broadcast HUD",
+        readOnlyTag: "READ-ONLY SPECTATOR",
+        specForcedAlert: "FORCED CAPTURE ALERT",
+        replayMatchBtn: "Replay Feed",
+        broadcastFeedTitle: "Broadcast Commentary Log",
+        githubReadyNote: "Static Single-File Build — Ready for GitHub Pages",
+        rulesBadge: "OFFICIAL BLITZ RULEBOOK",
+        rulesTitle: "Makhos (หมากฮอส) Hyper Blitz Rules",
+        closeBtn: "Close ✕",
+        ruleSec1Title: "1. Overview & Blitz Clock",
+        ruleSec1Body: "Played on the 8x8 dark squares with 8 pieces per side (2 back rows of 4). Each player starts with 180s (3:00) +2s Fischer increment after each completed move, plus a 10s shot clock per move. Exceeding 10s auto-executes a legal move (prioritizing captures) and deducts 5s from your main clock. Reaching 0.0s main clock is an immediate loss.",
+        ruleSec2Title: "2. Pieces & Forced Capture (เบี้ย & ฮอส)",
+        ruleSec2Body: "Normal pieces (เบี้ย) move and capture 1 square forward diagonally (no backward moves). Reaching the opponent's back rank crowns Hot (ฮอส)—even mid-capture—which slides any number of empty squares diagonally in all 4 directions and lands on the immediate empty square past a captured piece. Capturing is mandatory whenever available, including multi-jump chains.",
+        ruleSec3Title: "3. Draw Conditions & Sudden Death Tiebreak",
+        ruleSec3Body: "A game is drawn on 3-fold repetition of identical board/turn/capture state, or 40 consecutive moves without capture or Hot promotion. Tied matches can enter Sudden Death (60s + 1s increment) where the first capture or clock flag decides the winner.",
+        demoTitle: "4. Interactive Tactical Board Guide",
+        presetForced: "Forced Capture",
+        presetHot: "Hot Long Line",
+        presetChain: "Multi-Jump Chain",
+        legendP1: "Player 1 Ivory Token (Promoted Hot glows & sparkles in gold)",
+        legendP2: "Player 2 Obsidian Token (Promoted Hot glows & sparkles in gold)",
+        legendCapture: "Mandatory Capture Landing / Target",
+        legendSlide: "Legal Slide / Hot Diagonal Line",
+        demoForcedCap: "Ivory must execute the mandatory diagonal jump over Obsidian's piece.",
+        demoHotCap: "Hot (ฮอส) slides freely along open diagonals and jumps to the immediate empty square behind a target.",
+        demoChainCap: "After capturing one piece, the piece continues jumping if another capture is available.",
+        profileBadge: "PLAYER PROFILE & RANKINGS",
+        profileModalTitle: "Profile, Stats & Leaderboard",
+        tabProfile: "My Profile",
+        tabLeaderboard: "Leaderboard",
+        guestModeHint: "Playing as Guest — fill FIREBASE_CONFIG in index.html for Google Sign-In & cloud sync.",
+        signedInAsHint: "Signed in as {name}",
+        firebaseDemoNotice: "Firebase config is still placeholder. Profile edits & match stats are running in local preview mode.",
+        avatarTooLarge: "Image must be 1.5MB or smaller.",
+        profileSavedMsg: "Profile updated!",
+        displayNameLabel: "Display Name",
+        countryLabel: "Country / Region",
+        avatarUploadLabel: "Upload Profile Avatar (PNG/JPG/WEBP, max 1.5MB)",
+        saveProfileBtn: "Save Profile",
+        statRating: "Elo Rating",
+        statWinRate: "Win Rate",
+        statMatches: "Matches",
+        statRecord: "W - L - D",
+        statStreak: "Streak / Best",
+        statMaxCombo: "Max Jump Combo",
+        statHotTotal: "Hot (ฮอส) Crowned",
+        matchHistoryTitle: "Recent Match History",
+        noHistoryYet: "No recorded matches yet. Finish a game to log stats!",
+        lbPlayerCol: "Player",
+        lbTierCol: "Rank Tier",
+        lbEloCol: "Elo",
+        lbWinRateCol: "Win %",
+        lbMatchesCol: "Played",
+        tierBronze: "Bronze",
+        tierSilver: "Silver",
+        tierGold: "Gold",
+        tierPlatinum: "Platinum",
+        tierMaster: "Master",
+        tierGrandmaster: "Grandmaster",
+        p1You: "Player 1 (You)",
+        p1Local: "Player 1 (Ivory)",
+        p2Ai: "Player 2 (AI Bot)",
+        p2Local: "Player 2 (Obsidian)",
+        turnMove: "{player} to move",
+        turnChain: "{player}: continue multi-jump chain!",
+        winByElimination: "{winner} wins by eliminating all opponent pieces!",
+        winByBlock: "{winner} wins — opponent has no legal moves!",
+        winByClock: "{winner} wins on time (opponent clock expired)!",
+        winByResign: "{winner} wins by resignation!",
+        winBySuddenCapture: "{winner} wins Sudden Death by first capture!",
+        drawByRepetition: "Draw declared: 3-fold position repetition.",
+        drawByForty: "Draw declared: 40 moves without capture or promotion.",
+        drawNotEligible: "Draw conditions (3-fold repetition or 40 no-progress moves) not met yet.",
+        shotTimeoutLog: "{player} exceeded 10s shot clock -> auto-move & -5.0s penalty.",
+        promoLog: "Promoted to Hot (ฮอส)!",
+        captureLog: "Captured {count} piece(s)."
+      },
+      th: {
+        brandTitle: "MAKHOS HYPER BLITZ",
+        brandSubtitle: "หมากฮอสไทย • กระดาน 8x8 • เวลา 3:00 + บวก 2 วิ • จับเวลาต่อตา 10 วิ",
+        navPlay: "สนามแข่งขัน",
+        navSpectate: "โหมดรับชม (Spectate)",
+        navRules: "Rules / กติกา",
+        profileRankBtn: "โปรไฟล์และอันดับ",
+        signInGoogle: "ล็อกอิน Google",
+        signOutBtn: "ออกจากระบบ",
+        soundOn: "เปิดเสียง",
+        soundOff: "ปิดเสียง",
+        gameModeLabel: "โหมด:",
+        modeVsAi: "ดวลบอท AI",
+        modePassPlay: "เล่น 2 คน",
+        aiDiffLabel: "ระดับ AI:",
+        diffCasual: "ทั่วไป",
+        diffCompetitive: "แข่งขันจริงจัง",
+        newMatchBtn: "เริ่มแมตช์ใหม่",
+        startTiebreakBtn: "เริ่มซัดเดนเดธ (60 วิ + 1 วิ)",
+        forcedCaptureBadge: "บังคับกิน (FORCED CAPTURE)",
+        chainActiveBadge: "กินต่อเนื่อง (MULTI-JUMP)",
+        turnTag: "ตาเดิน",
+        northSideDesc: "แถวหลังสุด: แถว 1 • เดินขึ้น",
+        southSideDesc: "แถวหลังสุด: แถว 8 • เดินลง",
+        shotClockLabel: "เวลาต่อตา (10 วิ)",
+        piecesRemaining: "ตัวหมากเหลือ",
+        hotCountLabel: "ฮอส (Hot)",
+        noProgressLabel: "ตาเดินไม่กิน/ไม่ตั้งฮอส (เสมอที่ 40)",
+        repetitionLabel: "กระดานซ้ำ (เสมอที่ 3 ครั้ง)",
+        chooseBranchPrompt: "มีเส้นทางกินหลายแบบที่ลงช่องนี้ กรุณาเลือกเส้นทาง:",
+        moveLogTitle: "บันทึกการเดินและเหตุการณ์",
+        claimDrawBtn: "ขอเสมอ",
+        resignBtn: "ยอมแพ้",
+        liveBroadcastTag: "ถ่ายทอดสด",
+        specMatch1Label: "แมตช์ #01 • ชิงชนะเลิศ",
+        specMatch2Label: "แมตช์ #02 • รอบรองฯ บลิตซ์",
+        specMatch3Label: "แมตช์ #03 • ศึกปิดท้ายฮอส",
+        rayGuidesOn: "เส้นคุกคาม / แนวฮอส: เปิด",
+        rayGuidesOff: "เส้นคุกคาม / แนวฮอส: ปิด",
+        cleanHudBtn: "ซ่อนกรอบถ่ายทอดสด",
+        exitCleanHudBtn: "แสดงกรอบถ่ายทอดสด",
+        readOnlyTag: "ผู้ชมเท่านั้น (READ-ONLY)",
+        specForcedAlert: "แจ้งเตือน: บังคับกิน!",
+        replayMatchBtn: "เล่นซ้ำฟีด",
+        broadcastFeedTitle: "บันทึกผู้บรรยายการแข่งขัน",
+        githubReadyNote: "ไฟล์เดียวพร้อมใช้งาน — อัปโหลดขึ้น GitHub Pages ได้ทันที",
+        rulesBadge: "กติกาอย่างเป็นทางการ HYPER BLITZ",
+        rulesTitle: "กติกาหมากฮอส (Makhos) Hyper Blitz",
+        closeBtn: "ปิด ✕",
+        ruleSec1Title: "1. ภาพรวมและระบบเวลาบลิตซ์",
+        ruleSec1Body: "เล่นบนช่องสีเข้มของกระดาน 8x8 ฝ่ายละ 8 ตัว (จัดแถวหลังสุด 2 แถว แถวละ 4 ตัว) เวลาหลักเริ่มต้นฝ่ายละ 180 วินาที (3:00) บวกเพิ่ม 2 วินาทีทุกครั้งที่เดินเสร็จ และจำกัดเวลาคิดต่อตาไม่เกิน 10 วินาที หากเกิน 10 วินาที ระบบจะเดินหมากถูกกฎหมายให้ทันที (เน้นกินก่อน) และหักเวลาหลัก 5 วินาที หากเวลาหลักเหลือ 0.0 วินาที จะแพ้ทันที",
+        ruleSec2Title: "2. ตัวหมากและการบังคับกิน (เบี้ย & ฮอส)",
+        ruleSec2Body: "เบี้ยเดินและกินทะแยงไปข้างหน้า 1 ช่องเท่านั้น (ถอยหลังไม่ได้) เมื่อเดินถึงแถวหลังสุดของฝ่ายตรงข้ามจะตั้งเป็น 'ฮอส' ทันที (แม้เกิดระหว่างการกินต่อเนื่อง) ฮอสเดินทะแยงได้ไกลกี่ช่องก็ได้ทั้ง 4 ทิศ และเวลากินต้องลงช่องว่างถัดจากตัวที่ถูกกินทันที หากมีจังหวะกินต้องกินเสมอ รวมถึงการกินต่อเนื่องหลายต่อ",
+        ruleSec3Title: "3. เงื่อนไขเสมอและซัดเดนเดธ",
+        ruleSec3Body: "เสมอเมื่อสภาพกระดาน ตาเดิน และเงื่อนไขการกินซ้ำกันครบ 3 ครั้ง หรือเดินติดต่อกัน 40 ตาโดยไม่มีการกินหรือตั้งฮอส หากเสมอกันในแมตช์สามารถต่อซัดเดนเดธ (60 วิ + บวก 1 วิ) ใครกินหมากได้ก่อนหรือหมดเวลาก่อนจะตัดสินผลแพ้ชนะ",
+        demoTitle: "4. กระดานจำลองกติกาเชิงยุทธวิธี",
+        presetForced: "บังคับกิน",
+        presetHot: "แนวเดินไกลของฮอส",
+        presetChain: "กินต่อเนื่องหลายต่อ",
+        legendP1: "หมากผู้เล่น 1 สีงาช้าง (เมื่อเป็นฮอสจะมีแสงทองและประกายวิบวับตลอดเวลา)",
+        legendP2: "หมากผู้เล่น 2 สีดำออบซิเดียน (เมื่อเป็นฮอสจะมีแสงทองและประกายวิบวับตลอดเวลา)",
+        legendCapture: "ตำแหน่งลงหรือเป้าหมายบังคับกิน",
+        legendSlide: "ช่องเดินปกติ / แนวทะแยงของฮอส",
+        demoForcedCap: "ฝั่งสีงาช้างต้องกินหมากสีดำตามกติกาบังคับกิน",
+        demoHotCap: "ฮอสเดินทะแยงได้ตลอดแนวว่าง และเวลากินต้องลงช่องว่างถัดจากตัวที่กินทันที",
+        demoChainCap: "เมื่อกินตัวแรกแล้ว หากยังมีจังหวะกินต่อได้ต้องกินต่อเนื่อง",
+        profileBadge: "โปรไฟล์ผู้เล่นและอันดับ",
+        profileModalTitle: "โปรไฟล์ สถิติ และกระดานอันดับ",
+        tabProfile: "โปรไฟล์ของฉัน",
+        tabLeaderboard: "กระดานอันดับ",
+        guestModeHint: "กำลังเล่นในโหมดผู้เยี่ยมชม — กรอก FIREBASE_CONFIG ใน index.html เพื่อล็อกอิน Google และเก็บสถิติบนคลาวด์",
+        signedInAsHint: "ล็อกอินแล้วในชื่อ {name}",
+        firebaseDemoNotice: "ยังไม่ได้ใส่ค่า FIREBASE_CONFIG ระบบกำลังทำงานในโหมดทดลองในเครื่อง",
+        avatarTooLarge: "ขนาดรูปต้องไม่เกิน 1.5MB",
+        profileSavedMsg: "บันทึกโปรไฟล์เรียบร้อยแล้ว!",
+        displayNameLabel: "ชื่อที่แสดง",
+        countryLabel: "ประเทศ / ภูมิภาค",
+        avatarUploadLabel: "อัปโหลดรูปโปรไฟล์ (PNG/JPG/WEBP สูงสุด 1.5MB)",
+        saveProfileBtn: "บันทึกโปรไฟล์",
+        statRating: "คะแนน Elo",
+        statWinRate: "อัตราชนะ",
+        statMatches: "จำนวนนัด",
+        statRecord: "ชนะ - แพ้ - เสมอ",
+        statStreak: "ชนะติด / สูงสุด",
+        statMaxCombo: "กินต่อเนื่องสูงสุด",
+        statHotTotal: "จำนวนที่ตั้งฮอส",
+        matchHistoryTitle: "ประวัติการแข่งขันล่าสุด",
+        noHistoryYet: "ยังไม่มีประวัติการแข่งขัน ลองเล่นให้จบสักเกม!",
+        lbPlayerCol: "ผู้เล่น",
+        lbTierCol: "แรงก์",
+        lbEloCol: "Elo",
+        lbWinRateCol: "% ชนะ",
+        lbMatchesCol: "นัด",
+        tierBronze: "บรอนซ์",
+        tierSilver: "ซิลเวอร์",
+        tierGold: "โกลด์",
+        tierPlatinum: "แพลทินัม",
+        tierMaster: "มาสเตอร์",
+        tierGrandmaster: "แกรนด์มาสเตอร์",
+        p1You: "ผู้เล่น 1 (คุณ)",
+        p1Local: "ผู้เล่น 1 (สีงาช้าง)",
+        p2Ai: "ผู้เล่น 2 (บอท AI)",
+        p2Local: "ผู้เล่น 2 (สีดำ)",
+        turnMove: "ตาเดินของ {player}",
+        turnChain: "{player}: ต้องกินต่อเนื่อง!",
+        winByElimination: "{winner} ชนะ! กินหมากฝ่ายตรงข้ามหมดกระดาน",
+        winByBlock: "{winner} ชนะ! ฝ่ายตรงข้ามไม่มีหมากเดินได้",
+        winByClock: "{winner} ชนะด้วยเวลา! ฝ่ายตรงข้ามหมดเวลา",
+        winByResign: "{winner} ชนะจากการยอมแพ้",
+        winBySuddenCapture: "{winner} ชนะซัดเดนเดธจากการกินตัวแรก!",
+        drawByRepetition: "เสมอ: กระดานซ้ำกันครบ 3 ครั้ง",
+        drawByForty: "เสมอ: เดินครบ 40 ตาโดยไม่มีการกินหรือตั้งฮอส",
+        drawNotEligible: "ยังไม่เข้าเงื่อนไขขอเสมอ (กระดานซ้ำ 3 ครั้ง หรือไม่กิน/ตั้งฮอส 40 ตา)",
+        shotTimeoutLog: "{player} ใช้เวลาเกิน 10 วิ -> เดินอัตโนมัติและหัก 5.0 วิ",
+        promoLog: "เลื่อนขั้นเป็นฮอส (Hot)!",
+        captureLog: "กินหมาก {count} ตัว"
+      }
+    };
+
+    let currentLang = localStorage.getItem("makhos_lang") || "en";
+
+    function t(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.en;
+      let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
+      Object.keys(vars).forEach((k) => {
+        str = str.replace(`{${k}}`, vars[k]);
+      });
+      return str;
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang === "th" ? "th" : "en";
+      localStorage.setItem("makhos_lang", currentLang);
+      document.documentElement.lang = currentLang;
+
+      const enBtn = document.getElementById("langEnBtn");
+      const thBtn = document.getElementById("langThBtn");
+      if (currentLang === "en") {
+        enBtn.className = "rounded-lg px-2.5 py-1.5 text-xs font-bold transition bg-slate-900 text-white shadow-xs";
+        thBtn.className = "rounded-lg px-2.5 py-1.5 text-xs font-bold transition text-slate-600 hover:text-slate-900";
+      } else {
+        thBtn.className = "rounded-lg px-2.5 py-1.5 text-xs font-bold transition bg-slate-900 text-white shadow-xs";
+        enBtn.className = "rounded-lg px-2.5 py-1.5 text-xs font-bold transition text-slate-600 hover:text-slate-900";
+      }
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (I18N[currentLang] && I18N[currentLang][key] !== undefined) {
+          el.textContent = I18N[currentLang][key];
+        }
+      });
+
+      document.getElementById("toggleRayGuideBtn").querySelector("span").textContent =
+        spectateState.showRayGuides ? t("rayGuidesOn") : t("rayGuidesOff");
+
+      updateSoundToggleUI();
+      updatePlayerNames();
+      renderAll();
+      renderRulesPreset(rulesPreset);
+    }
+
+    /* =========================================================================
+       2. MAKHOS CORE ENGINE (8x8 Dark Squares, Forced Captures, Multi-Jump, Hot)
+       ========================================================================= */
+    function isDarkSquare(r, c) {
+      return (r + c) % 2 === 1;
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function cloneBoard(board) {
+      return board.map((row) =>
+        row.map((cell) => (cell ? { owner: cell.owner, hot: Boolean(cell.hot) } : null))
+      );
+    }
+
+    function createInitialBoard() {
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r <= 1; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (isDarkSquare(r, c)) {
+            board[r][c] = { owner: 2, hot: false };
+          }
+        }
+      }
+      for (let r = 6; r <= 7; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (isDarkSquare(r, c)) {
+            board[r][c] = { owner: 1, hot: false };
+          }
+        }
+      }
+      return board;
+    }
+
+    function isPromotionRow(owner, r) {
+      return (owner === 1 && r === 0) || (owner === 2 && r === 7);
+    }
+
+    function getSingleCapturesFrom(board, r, c, piece) {
+      const results = [];
+      const opponent = piece.owner === 1 ? 2 : 1;
+
+      if (!piece.hot) {
+        const dr = piece.owner === 1 ? -1 : 1;
+        for (const dc of [-1, 1]) {
+          const midR = r + dr;
+          const midC = c + dc;
+          const landR = r + dr * 2;
+          const landC = c + dc * 2;
+          if (inBounds(landR, landC) && board[midR][midC] && board[midR][midC].owner === opponent && !board[landR][landC]) {
+            results.push({
+              toR: landR,
+              toC: landC,
+              capR: midR,
+              capC: midC,
+              promotes: isPromotionRow(piece.owner, landR)
+            });
+          }
+        }
+      } else {
+        const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        for (const [dr, dc] of dirs) {
+          let curR = r + dr;
+          let curC = c + dc;
+          while (inBounds(curR, curC) && !board[curR][curC]) {
+            curR += dr;
+            curC += dc;
+          }
+          if (inBounds(curR, curC) && board[curR][curC] && board[curR][curC].owner === opponent) {
+            const landR = curR + dr;
+            const landC = curC + dc;
+            if (inBounds(landR, landC) && !board[landR][landC]) {
+              results.push({
+                toR: landR,
+                toC: landC,
+                capR: curR,
+                capC: curC,
+                promotes: false
+              });
+            }
+          }
+        }
+      }
+      return results;
+    }
+
+    function getCaptureChainsFrom(board, r, c, piece, accumulatedSteps = [], didPromote = false) {
+      const nextCaps = getSingleCapturesFrom(board, r, c, piece);
+      if (nextCaps.length === 0) {
+        if (accumulatedSteps.length === 0) return [];
+        const lastStep = accumulatedSteps[accumulatedSteps.length - 1];
+        return [
+          {
+            isCapture: true,
+            fromR: accumulatedSteps[0].fromR,
+            fromC: accumulatedSteps[0].fromC,
+            steps: accumulatedSteps,
+            endR: lastStep.toR,
+            endC: lastStep.toC,
+            promoted: didPromote
+          }
+        ];
+      }
+
+      let chains = [];
+      for (const cap of nextCaps) {
+        const nextBoard = cloneBoard(board);
+        const movingPiece = { owner: piece.owner, hot: piece.hot || cap.promotes };
+        nextBoard[r][c] = null;
+        nextBoard[cap.capR][cap.capC] = null;
+        nextBoard[cap.toR][cap.toC] = movingPiece;
+
+        const stepObj = {
+          fromR: r,
+          fromC: c,
+          toR: cap.toR,
+          toC: cap.toC,
+          capR: cap.capR,
+          capC: cap.capC
+        };
+        const updatedSteps = accumulatedSteps.length === 0 ? [stepObj] : [...accumulatedSteps, stepObj];
+
+        const subChains = getCaptureChainsFrom(
+          nextBoard,
+          cap.toR,
+          cap.toC,
+          movingPiece,
+          updatedSteps,
+          didPromote || cap.promotes
+        );
+        chains = chains.concat(subChains);
+      }
+      return chains;
+    }
+
+    function getLegalMoves(board, player) {
+      const captureMoves = [];
+      const quietMoves = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = board[r][c];
+          if (!piece || piece.owner !== player) continue;
+
+          const chains = getCaptureChainsFrom(board, r, c, piece);
+          for (const ch of chains) {
+            captureMoves.push(ch);
+          }
+
+          if (captureMoves.length === 0) {
+            if (!piece.hot) {
+              const dr = player === 1 ? -1 : 1;
+              for (const dc of [-1, 1]) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (inBounds(nr, nc) && !board[nr][nc]) {
+                  quietMoves.push({
+                    isCapture: false,
+                    fromR: r,
+                    fromC: c,
+                    steps: [{ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null }],
+                    endR: nr,
+                    endC: nc,
+                    promoted: isPromotionRow(player, nr)
+                  });
+                }
+              }
+            } else {
+              const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+              for (const [dr, dc] of dirs) {
+                let nr = r + dr;
+                let nc = c + dc;
+                while (inBounds(nr, nc) && !board[nr][nc]) {
+                  quietMoves.push({
+                    isCapture: false,
+                    fromR: r,
+                    fromC: c,
+                    steps: [{ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null }],
+                    endR: nr,
+                    endC: nc,
+                    promoted: false
+                  });
+                  nr += dr;
+                  nc += dc;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return {
+        forcedCapture: captureMoves.length > 0,
+        moves: captureMoves.length > 0 ? captureMoves : quietMoves
+      };
+    }
+
+    function applyFullMoveToBoard(board, move) {
+      const next = cloneBoard(board);
+      const piece = next[move.fromR][move.fromC];
+      next[move.fromR][move.fromC] = null;
+      let isHot = Boolean(piece && piece.hot);
+
+      for (const st of move.steps) {
+        if (st.capR !== null && st.capC !== null) {
+          next[st.capR][st.capC] = null;
+        }
+        if (isPromotionRow(piece.owner, st.toR)) {
+          isHot = true;
+        }
+      }
+
+      next[move.endR][move.endC] = { owner: piece.owner, hot: isHot };
+      return next;
+    }
+
+    function computeBoardSignature(board, turn, forcedCapture) {
+      let s = `${turn}|${forcedCapture ? 1 : 0}|`;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) s += ".";
+          else if (p.owner === 1) s += p.hot ? "W" : "w";
+          else s += p.hot ? "B" : "b";
+        }
+      }
+      return s;
+    }
+
+    function coordToLabel(r, c) {
+      const files = ["A", "B", "C", "D", "E", "F", "G", "H"];
+      return `${files[c]}${8 - r}`;
+    }
+
+    /* =========================================================================
+       3. PLAY ARENA STATE, TIMERS & AI ENGINE
+       ========================================================================= */
+    const MAIN_TIME_INIT = 180.0;
+    const FISCHER_INC = 2.0;
+    const SHOT_CLOCK_MAX = 10.0;
+    const SHOT_PENALTY = 5.0;
+
+    let playState = {
+      mode: "ai",
+      aiDiff: "competitive",
+      isTiebreak: false,
+      board: createInitialBoard(),
+      turn: 1,
+      winner: null,
+      winReasonKey: null,
+      clocks: { 1: MAIN_TIME_INIT, 2: MAIN_TIME_INIT },
+      shotClock: SHOT_CLOCK_MAX,
+      selectedSquare: null,
+      pendingBranches: null,
+      chainActivePiece: null,
+      chainRemainingMoves: null,
+      chainComboCount: 0,
+      lastMove: null,
+      noProgressCount: 0,
+      positionCounts: {},
+      logs: []
+    };
+
+    let aiTimeout = null;
+    let lastTickSec = null;
+
+    function updatePlayerNames() {
+      syncProfileToUi();
+    }
+
+    function setPlayMode(mode) {
+      playState.mode = mode;
+      document.getElementById("aiDiffGroup").style.display = mode === "ai" ? "flex" : "none";
+      const aiBtn = document.getElementById("modeAiBtn");
+      const locBtn = document.getElementById("modeLocalBtn");
+      if (mode === "ai") {
+        aiBtn.className = "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-sky-500 bg-sky-50 text-sky-700";
+        locBtn.className = "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      } else {
+        locBtn.className = "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-sky-500 bg-sky-50 text-sky-700";
+        aiBtn.className = "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      }
+      startNewMatch(false);
+    }
+
+    function setAiDifficulty(diff) {
+      playState.aiDiff = diff;
+      const cBtn = document.getElementById("diffCasualBtn");
+      const compBtn = document.getElementById("diffCompBtn");
+      if (diff === "casual") {
+        cBtn.className = "rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-sky-500 bg-sky-50 text-sky-700";
+        compBtn.className = "rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-slate-200 bg-white text-slate-600";
+      } else {
+        compBtn.className = "rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-amber-400 bg-amber-50 text-amber-800";
+        cBtn.className = "rounded-lg px-2.5 py-1 text-xs font-semibold transition border border-slate-200 bg-white text-slate-600";
+      }
+    }
+
+    function startNewMatch(isTiebreak) {
+      clearTimeout(aiTimeout);
+      const initClock = isTiebreak ? 60.0 : MAIN_TIME_INIT;
+      const board = createInitialBoard();
+      const legal = getLegalMoves(board, 1);
+      const sig = computeBoardSignature(board, 1, legal.forcedCapture);
+
+      playState.isTiebreak = Boolean(isTiebreak);
+      playState.board = board;
+      playState.turn = 1;
+      playState.winner = null;
+      playState.winReasonKey = null;
+      playState.clocks = { 1: initClock, 2: initClock };
+      playState.shotClock = SHOT_CLOCK_MAX;
+      playState.selectedSquare = null;
+      playState.pendingBranches = null;
+      playState.chainActivePiece = null;
+      playState.chainRemainingMoves = null;
+      playState.chainComboCount = 0;
+      playState.lastMove = null;
+      playState.noProgressCount = 0;
+      playState.positionCounts = { [sig]: 1 };
+      playState.logs = [];
+      matchStatsTracker = { p1MaxCombo: 0, p1HotPromoted: 0, recorded: false };
+      lastTickSec = null;
+
+      document.getElementById("tiebreakBtn").classList.add("hidden");
+      updatePlayerNames();
+      renderAll();
+      scheduleAiIfNeeded();
+    }
+
+    function startTiebreakSuddenDeath() {
+      startNewMatch(true);
+    }
+
+    function getActiveMovesForTurn() {
+      if (playState.chainRemainingMoves && playState.chainRemainingMoves.length > 0) {
+        return {
+          forcedCapture: true,
+          moves: playState.chainRemainingMoves
+        };
+      }
+      return getLegalMoves(playState.board, playState.turn);
+    }
+
+    function onPlaySquareClick(r, c) {
+      if (playState.winner !== null) return;
+      if (playState.mode === "ai" && playState.turn === 2) return;
+      if (!isDarkSquare(r, c)) return;
+
+      const { moves } = getActiveMovesForTurn();
+      const clickedPiece = playState.board[r][c];
+
+      if (playState.selectedSquare) {
+        const matchingMoves = moves.filter(
+          (m) => m.fromR === playState.selectedSquare.r && m.fromC === playState.selectedSquare.c && m.endR === r && m.endC === c
+        );
+        if (matchingMoves.length === 1) {
+          executeMove(matchingMoves[0]);
+          return;
+        } else if (matchingMoves.length > 1) {
+          playSelectSound();
+          playState.pendingBranches = matchingMoves;
+          renderBranchSelector();
+          return;
+        }
+      }
+
+      if (playState.chainActivePiece) {
+        if (playState.chainActivePiece.r === r && playState.chainActivePiece.c === c) {
+          playSelectSound();
+          playState.selectedSquare = { r, c };
+          playState.pendingBranches = null;
+          renderAll();
+        }
+        return;
+      }
+
+      if (clickedPiece && clickedPiece.owner === playState.turn) {
+        const hasMove = moves.some((m) => m.fromR === r && m.fromC === c);
+        if (hasMove) {
+          playSelectSound();
+          playState.selectedSquare = { r, c };
+          playState.pendingBranches = null;
+          renderAll();
+        }
+      } else {
+        playState.selectedSquare = null;
+        playState.pendingBranches = null;
+        renderAll();
+      }
+    }
+
+    function executeMove(move) {
+      if (playState.winner !== null) return;
+
+      const actingPlayer = playState.turn;
+      const inc = playState.isTiebreak ? 1.0 : FISCHER_INC;
+
+      // Step-by-step execution for multi-jump chains
+      if (move.steps.length > 1) {
+        const firstStep = move.steps[0];
+        const remainingSteps = move.steps.slice(1);
+        const nextBoard = cloneBoard(playState.board);
+        const piece = nextBoard[firstStep.fromR][firstStep.fromC];
+        const wasHot = Boolean(piece.hot);
+        nextBoard[firstStep.fromR][firstStep.fromC] = null;
+        if (firstStep.capR !== null) {
+          nextBoard[firstStep.capR][firstStep.capC] = null;
+        }
+        const promotedNow = Boolean(wasHot || isPromotionRow(piece.owner, firstStep.toR));
+        nextBoard[firstStep.toR][firstStep.toC] = { owner: piece.owner, hot: promotedNow };
+
+        playState.board = nextBoard;
+        playState.lastMove = { fromR: firstStep.fromR, fromC: firstStep.fromC, toR: firstStep.toR, toC: firstStep.toC };
+        playState.chainComboCount += 1;
+
+        // Audio feedback for jump + optional promotion mid-chain
+        playCaptureSound(playState.chainComboCount);
+        if (!wasHot && promotedNow) {
+          setTimeout(playPromoteHotSound, 110);
+        }
+
+        const furtherCaps = getSingleCapturesFrom(nextBoard, firstStep.toR, firstStep.toC, nextBoard[firstStep.toR][firstStep.toC]);
+        if (furtherCaps.length > 0 && remainingSteps.length > 0) {
+          playState.chainActivePiece = { r: firstStep.toR, c: firstStep.toC };
+          playState.selectedSquare = { r: firstStep.toR, c: firstStep.toC };
+          playState.pendingBranches = null;
+          playState.chainRemainingMoves = remainingSteps.map((st) => ({
+            isCapture: true,
+            fromR: st.fromR,
+            fromC: st.fromC,
+            steps: [st],
+            endR: st.toR,
+            endC: st.toC,
+            promoted: isPromotionRow(actingPlayer, st.toR)
+          }));
+
+          appendLog(
+            `P${actingPlayer}: ${coordToLabel(firstStep.fromR, firstStep.fromC)}→${coordToLabel(firstStep.toR, firstStep.toC)} (${t("chainActiveBadge")})`
+          );
+          renderAll();
+          if (playState.mode === "ai" && actingPlayer === 2) {
+            scheduleAiIfNeeded(280);
+          }
+          return;
+        }
+      }
+
+      // Finalize single-step or final chain move
+      const prevBoard = playState.board;
+      const movingPieceBefore = prevBoard[move.fromR][move.fromC];
+      const wasHotBefore = Boolean(movingPieceBefore && movingPieceBefore.hot);
+      const nextBoard = applyFullMoveToBoard(prevBoard, move);
+      const captureCount = move.steps.filter((s) => s.capR !== null).length;
+      const landedPiece = nextBoard[move.endR][move.endC];
+      const newlyPromoted = Boolean(!wasHotBefore && landedPiece && landedPiece.hot);
+
+      // Play appropriate tactile sound effect
+      if (captureCount > 0) {
+        playState.chainComboCount += 1;
+        if (actingPlayer === 1) {
+          matchStatsTracker.p1MaxCombo = Math.max(matchStatsTracker.p1MaxCombo, playState.chainComboCount);
+        }
+        playCaptureSound(playState.chainComboCount);
+      } else {
+        playMoveSound();
+      }
+      if (newlyPromoted) {
+        if (actingPlayer === 1) {
+          matchStatsTracker.p1HotPromoted += 1;
+        }
+        setTimeout(playPromoteHotSound, 110);
+      }
+
+      playState.clocks[actingPlayer] = Math.max(0, playState.clocks[actingPlayer] + inc);
+      playState.shotClock = SHOT_CLOCK_MAX;
+      playState.board = nextBoard;
+      playState.selectedSquare = null;
+      playState.pendingBranches = null;
+      playState.chainActivePiece = null;
+      playState.chainRemainingMoves = null;
+      playState.chainComboCount = 0;
+      playState.lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.endR, toC: move.endC };
+      lastTickSec = null;
+
+      let logStr = `P${actingPlayer}: ${coordToLabel(move.fromR, move.fromC)}→${coordToLabel(move.endR, move.endC)}`;
+      if (captureCount > 0) logStr += ` • ${t("captureLog", { count: captureCount })}`;
+      if (newlyPromoted) logStr += ` • ${t("promoLog")}`;
+      appendLog(logStr);
+
+      if (captureCount > 0 || newlyPromoted) {
+        playState.noProgressCount = 0;
+      } else {
+        playState.noProgressCount += 1;
+      }
+
+      if (playState.isTiebreak && captureCount > 0) {
+        finishMatch(actingPlayer, "winBySuddenCapture");
+        return;
+      }
+
+      const opponent = actingPlayer === 1 ? 2 : 1;
+      const oppPieces = countPieces(nextBoard, opponent);
+      if (oppPieces.total === 0) {
+        finishMatch(actingPlayer, "winByElimination");
+        return;
+      }
+
+      const oppLegal = getLegalMoves(nextBoard, opponent);
+      if (oppLegal.moves.length === 0) {
+        finishMatch(actingPlayer, "winByBlock");
+        return;
+      }
+
+      if (playState.noProgressCount >= 40) {
+        finishMatch("draw", "drawByForty");
+        return;
+      }
+
+      playState.turn = opponent;
+      const sig = computeBoardSignature(nextBoard, opponent, oppLegal.forcedCapture);
+      playState.positionCounts[sig] = (playState.positionCounts[sig] || 0) + 1;
+      if (playState.positionCounts[sig] >= 3) {
+        finishMatch("draw", "drawByRepetition");
+        return;
+      }
+
+      renderAll();
+      scheduleAiIfNeeded();
+    }
+
+    function finishMatch(winner, reasonKey) {
+      clearTimeout(aiTimeout);
+      playState.winner = winner;
+      playState.winReasonKey = reasonKey;
+      playState.selectedSquare = null;
+      playState.pendingBranches = null;
+      playState.chainActivePiece = null;
+      playState.chainRemainingMoves = null;
+
+      if (winner === 1 || winner === 2) {
+        setTimeout(playVictorySound, 140);
+      }
+      recordMatchOutcome(winner);
+
+      const winnerLabel =
+        winner === 1
+          ? (playState.mode === "ai" ? t("p1You") : t("p1Local"))
+          : winner === 2
+          ? (playState.mode === "ai" ? t("p2Ai") : t("p2Local"))
+          : "";
+
+      appendLog(t(reasonKey, { winner: winnerLabel }));
+      if (winner === "draw") {
+        document.getElementById("tiebreakBtn").classList.remove("hidden");
+      }
+      renderAll();
+    }
+
+    function claimDrawIfEligible() {
+      if (playState.winner !== null) return;
+      const { forcedCapture } = getActiveMovesForTurn();
+      const sig = computeBoardSignature(playState.board, playState.turn, forcedCapture);
+      const reps = playState.positionCounts[sig] || 1;
+      if (reps >= 3) {
+        finishMatch("draw", "drawByRepetition");
+      } else if (playState.noProgressCount >= 40) {
+        finishMatch("draw", "drawByForty");
+      } else {
+        appendLog(t("drawNotEligible"));
+        renderMoveLog();
+      }
+    }
+
+    function resignMatch() {
+      if (playState.winner !== null) return;
+      const winner = playState.turn === 1 ? 2 : 1;
+      finishMatch(winner, "winByResign");
+    }
+
+    function appendLog(msg) {
+      playState.logs.unshift(msg);
+      if (playState.logs.length > 120) playState.logs.pop();
+    }
+
+    function countPieces(board, owner) {
+      let total = 0;
+      let hot = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.owner === owner) {
+            total += 1;
+            if (p.hot) hot += 1;
+          }
+        }
+      }
+      return { total, hot };
+    }
+
+    /* =========================================================================
+       4. CLOCK TICK & SHOT CLOCK AUTO-MOVE
+       ========================================================================= */
+    function handleShotClockTimeout() {
+      if (playState.winner !== null) return;
+      const actingPlayer = playState.turn;
+      playState.clocks[actingPlayer] = Math.max(0, playState.clocks[actingPlayer] - SHOT_PENALTY);
+      playState.shotClock = SHOT_CLOCK_MAX;
+      lastTickSec = null;
+
+      const playerLabel =
+        actingPlayer === 1
+          ? (playState.mode === "ai" ? t("p1You") : t("p1Local"))
+          : (playState.mode === "ai" ? t("p2Ai") : t("p2Local"));
+      appendLog(t("shotTimeoutLog", { player: playerLabel }));
+
+      if (playState.clocks[actingPlayer] <= 0) {
+        finishMatch(actingPlayer === 1 ? 2 : 1, "winByClock");
+        return;
+      }
+
+      const { moves } = getActiveMovesForTurn();
+      if (moves.length > 0) {
+        const best = pickBestMoveForAi(playState.board, actingPlayer, moves, "casual");
+        executeMove(best);
+      }
+    }
+
+    setInterval(() => {
+      const playVisible = !document.getElementById("playView").classList.contains("hidden");
+      if (playVisible && playState.winner === null) {
+        const dt = 0.1;
+        const activeP = playState.turn;
+        playState.clocks[activeP] = Math.max(0, +(playState.clocks[activeP] - dt).toFixed(1));
+        playState.shotClock = Math.max(0, +(playState.shotClock - dt).toFixed(1));
+
+        // Subtle warning tick during final 4 seconds of shot clock
+        const ceilSec = Math.ceil(playState.shotClock);
+        if (ceilSec <= 4 && ceilSec > 0 && ceilSec !== lastTickSec) {
+          lastTickSec = ceilSec;
+          playTickSound();
+        }
+
+        if (playState.clocks[activeP] <= 0) {
+          finishMatch(activeP === 1 ? 2 : 1, "winByClock");
+        } else if (playState.shotClock <= 0) {
+          handleShotClockTimeout();
+        } else {
+          renderClocksOnly();
+        }
+      }
+
+      const specVisible = !document.getElementById("spectateView").classList.contains("hidden");
+      if (specVisible) {
+        tickSpectatorFeed(0.1);
+      }
+    }, 100);
+
+    function formatClock(sec) {
+      const clamped = Math.max(0, sec);
+      if (clamped < 10) {
+        return `${clamped.toFixed(1)}s`;
+      }
+      const totalSec = Math.floor(clamped);
+      const tenths = Math.floor((clamped - totalSec) * 10);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+    }
+
+    /* =========================================================================
+       5. AI OPPONENT (Casual & Competitive)
+       ========================================================================= */
+    function evaluateBoardForAi(board, aiPlayer) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const val = p.hot ? 34 : 10;
+          const adv = p.owner === 1 ? (7 - r) * 0.45 : r * 0.45;
+          if (p.owner === aiPlayer) score += val + adv;
+          else score -= val + adv;
+        }
+      }
+      return score;
+    }
+
+    function pickBestMoveForAi(board, aiPlayer, moves, diff) {
+      if (moves.length === 1) return moves[0];
+
+      if (diff === "casual") {
+        const caps = moves.filter((m) => m.isCapture);
+        const pool = caps.length > 0 ? caps : moves;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+      const opp = aiPlayer === 1 ? 2 : 1;
+
+      for (const m of moves) {
+        const nextB = applyFullMoveToBoard(board, m);
+        let s = evaluateBoardForAi(nextB, aiPlayer);
+        const capCount = m.steps.filter((st) => st.capR !== null).length;
+        s += capCount * 14;
+        if (m.promoted) s += 16;
+
+        const oppLegal = getLegalMoves(nextB, opp);
+        if (oppLegal.forcedCapture) {
+          s -= 12;
+        }
+
+        s += Math.random() * 0.6;
+        if (s > bestScore) {
+          bestScore = s;
+          bestMove = m;
+        }
+      }
+      return bestMove;
+    }
+
+    function scheduleAiIfNeeded(delay = 380) {
+      clearTimeout(aiTimeout);
+      if (playState.winner !== null) return;
+      if (playState.mode !== "ai" || playState.turn !== 2) return;
+
+      aiTimeout = setTimeout(() => {
+        if (playState.winner !== null || playState.turn !== 2) return;
+        const { moves } = getActiveMovesForTurn();
+        if (moves.length > 0) {
+          const chosen = pickBestMoveForAi(playState.board, 2, moves, playState.aiDiff);
+          executeMove(chosen);
+        }
+      }, delay);
+    }
+
+    /* =========================================================================
+       6. PLAY ARENA RENDERING
+       ========================================================================= */
+    function renderAll() {
+      renderStatusBanner();
+      renderPlayerHuds();
+      renderClocksOnly();
+      renderBoard("playBoard", playState.board, {
+        interactive: true,
+        selectedSquare: playState.selectedSquare,
+        activeMoves: getActiveMovesForTurn(),
+        lastMove: playState.lastMove,
+        showRayGuides: false,
+        onSquareClick: onPlaySquareClick
+      });
+      renderBranchSelector();
+      renderMoveLog();
+    }
+
+    function renderStatusBanner() {
+      const statusText = document.getElementById("statusText");
+      const forcedBadge = document.getElementById("forcedBadge");
+      const chainBadge = document.getElementById("chainBadge");
+      const clockBadge = document.getElementById("clockFormatBadge");
+
+      clockBadge.textContent = playState.isTiebreak ? "60s • +1s • 10s SC (SD)" : "180s • +2s • 10s SC";
+
+      if (playState.winner !== null) {
+        forcedBadge.classList.add("hidden");
+        chainBadge.classList.add("hidden");
+        const winnerLabel =
+          playState.winner === 1
+            ? (playState.mode === "ai" ? t("p1You") : t("p1Local"))
+            : playState.winner === 2
+            ? (playState.mode === "ai" ? t("p2Ai") : t("p2Local"))
+            : "";
+        statusText.textContent = t(playState.winReasonKey, { winner: winnerLabel });
+        return;
+      }
+
+      const pLabel =
+        playState.turn === 1
+          ? (playState.mode === "ai" ? t("p1You") : t("p1Local"))
+          : (playState.mode === "ai" ? t("p2Ai") : t("p2Local"));
+
+      if (playState.chainActivePiece) {
+        statusText.textContent = t("turnChain", { player: pLabel });
+        chainBadge.classList.remove("hidden");
+        forcedBadge.classList.remove("hidden");
+      } else {
+        chainBadge.classList.add("hidden");
+        const { forcedCapture } = getLegalMoves(playState.board, playState.turn);
+        forcedBadge.classList.toggle("hidden", !forcedCapture);
+        statusText.textContent = t("turnMove", { player: pLabel });
+      }
+    }
+
+    function renderPlayerHuds() {
+      const p1Stats = countPieces(playState.board, 1);
+      const p2Stats = countPieces(playState.board, 2);
+      document.getElementById("p1PiecesCount").textContent = p1Stats.total;
+      document.getElementById("p1HotCount").textContent = p1Stats.hot;
+      document.getElementById("p2PiecesCount").textContent = p2Stats.total;
+      document.getElementById("p2HotCount").textContent = p2Stats.hot;
+
+      const incText = playState.isTiebreak ? "+1s / move" : "+2s / move";
+      document.getElementById("p1IncLabel").textContent = incText;
+      document.getElementById("p2IncLabel").textContent = incText;
+
+      const p1Active = playState.turn === 1 && playState.winner === null;
+      const p2Active = playState.turn === 2 && playState.winner === null;
+
+      document.getElementById("p1TurnTag").classList.toggle("hidden", !p1Active);
+      document.getElementById("p2TurnTag").classList.toggle("hidden", !p2Active);
+
+      document.getElementById("p1Card").className = p1Active
+        ? "studio-card rounded-2xl p-4 transition border-2 border-sky-500 shadow-md"
+        : "studio-card rounded-2xl p-4 transition border border-slate-200 opacity-85";
+
+      document.getElementById("p2Card").className = p2Active
+        ? "studio-card rounded-2xl p-4 transition border-2 border-orange-500 shadow-md"
+        : "studio-card rounded-2xl p-4 transition border border-slate-200 opacity-85";
+
+      const { forcedCapture } = getActiveMovesForTurn();
+      const sig = computeBoardSignature(playState.board, playState.turn, forcedCapture);
+      const reps = playState.positionCounts[sig] || 1;
+      document.getElementById("noProgressVal").textContent = `${playState.noProgressCount} / 40`;
+      document.getElementById("repetitionVal").textContent = `${reps} / 3`;
+    }
+
+    function renderClocksOnly() {
+      document.getElementById("p1Clock").textContent = formatClock(playState.clocks[1]);
+      document.getElementById("p2Clock").textContent = formatClock(playState.clocks[2]);
+
+      const activeP = playState.turn;
+      const pct = Math.max(0, Math.min(100, (playState.shotClock / SHOT_CLOCK_MAX) * 100));
+      const scStr = `${playState.shotClock.toFixed(1)}s`;
+
+      if (activeP === 1) {
+        document.getElementById("p1ShotText").textContent = scStr;
+        document.getElementById("p1ShotBar").style.width = `${pct}%`;
+        document.getElementById("p2ShotText").textContent = "10.0s";
+        document.getElementById("p2ShotBar").style.width = "100%";
+      } else {
+        document.getElementById("p2ShotText").textContent = scStr;
+        document.getElementById("p2ShotBar").style.width = `${pct}%`;
+        document.getElementById("p1ShotText").textContent = "10.0s";
+        document.getElementById("p1ShotBar").style.width = "100%";
+      }
+    }
+
+    function renderBranchSelector() {
+      const box = document.getElementById("branchSelectorBox");
+      const wrap = document.getElementById("branchButtons");
+      if (!playState.pendingBranches || playState.pendingBranches.length <= 1) {
+        box.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      wrap.innerHTML = "";
+      playState.pendingBranches.forEach((m, idx) => {
+        const btn = document.createElement("button");
+        const pathDesc = m.steps
+          .map((s) => `${coordToLabel(s.fromR, s.fromC)}→${coordToLabel(s.toR, s.toC)}`)
+          .join(", ");
+        btn.className =
+          "rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition shadow-xs";
+        btn.textContent = `#${idx + 1}: ${pathDesc}`;
+        btn.onclick = () => executeMove(m);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderMoveLog() {
+      const list = document.getElementById("moveLogList");
+      document.getElementById("moveCountBadge").textContent = `${playState.logs.length} events`;
+      list.innerHTML = "";
+      playState.logs.forEach((entry) => {
+        const div = document.createElement("div");
+        div.className = "rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-slate-700 font-mono-num";
+        div.textContent = entry;
+        list.appendChild(div);
+      });
+    }
+
+    /* =========================================================================
+       7. SHARED 8x8 BOARD & BESPOKE SCULPTED TOKEN RENDERER
+       ========================================================================= */
+    function buildPieceElement(piece) {
+      const token = document.createElement("div");
+      token.className = `piece-token ${piece.owner === 1 ? "token-p1" : "token-p2"} ${piece.hot ? "token-hot" : ""}`;
+
+      // Precision concentric lathe groove
+      const groove = document.createElement("div");
+      groove.className = "token-groove-outer";
+      token.appendChild(groove);
+
+      // Center core medallion with crisp geometric SVG sigil
+      const core = document.createElement("div");
+      core.className = "token-core";
+
+      if (piece.hot) {
+        // Architectural 8-point crown star SVG for Hot (ฮอส)
+        core.innerHTML = `
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current drop-shadow-xs" aria-hidden="true">
+            <path d="M12 1.8l2.35 5.65L20.2 6.2l-2.8 5.45 4.4 4.15-6.05.85L12 22.2l-3.75-5.55-6.05-.85 4.4-4.15L3.8 6.2l5.85 1.25L12 1.8z"/>
+          </svg>
+        `;
+      } else {
+        // Minimalist geometric diamond emblem for normal pieces (เบี้ย)
+        core.innerHTML = `
+          <svg viewBox="0 0 24 24" class="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-current opacity-70" aria-hidden="true">
+            <polygon points="12,3 21,12 12,21 3,12" />
+          </svg>
+        `;
+      }
+      token.appendChild(core);
+
+      // Continuous metallic sheen sweep + twinkling sparkles for Hot (ฮอส)
+      if (piece.hot) {
+        const sheen = document.createElement("div");
+        sheen.className = "hot-sheen";
+        token.appendChild(sheen);
+
+        const starSvg = `
+          <svg viewBox="0 0 24 24" class="w-full h-full fill-amber-100 drop-shadow-[0_0_4px_rgba(251,191,36,1)]">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+          </svg>
+        `;
+        [1, 2, 3].forEach((n) => {
+          const sp = document.createElement("div");
+          sp.className = `hot-sparkle hot-sparkle-${n}`;
+          sp.innerHTML = starSvg;
+          token.appendChild(sp);
+        });
+      }
+
+      return token;
+    }
+
+    function renderBoard(containerId, board, opts = {}) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+
+      const {
+        interactive = false,
+        selectedSquare = null,
+        activeMoves = { forcedCapture: false, moves: [] },
+        lastMove = null,
+        showRayGuides = false,
+        highlightMap = {},
+        onSquareClick = null
+      } = opts;
+
+      const movableSet = new Set();
+      const destCaptureSet = new Set();
+      const destSlideSet = new Set();
+
+      if (interactive && activeMoves && Array.isArray(activeMoves.moves)) {
+        activeMoves.moves.forEach((m) => {
+          movableSet.add(`${m.fromR},${m.fromC}`);
+          if (selectedSquare && selectedSquare.r === m.fromR && selectedSquare.c === m.fromC) {
+            if (m.isCapture) destCaptureSet.add(`${m.endR},${m.endC}`);
+            else destSlideSet.add(`${m.endR},${m.endC}`);
+          }
+        });
+      }
+
+      const raySquares = new Set();
+      if (showRayGuides) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = board[r][c];
+            if (p && p.hot) {
+              const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+              for (const [dr, dc] of dirs) {
+                let nr = r + dr;
+                let nc = c + dc;
+                while (inBounds(nr, nc) && !board[nr][nc]) {
+                  raySquares.add(`${nr},${nc}`);
+                  nr += dr;
+                  nc += dc;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          const dark = isDarkSquare(r, c);
+          const key = `${r},${c}`;
+
+          let cls = dark ? "sq-dark flex items-center justify-center" : "sq-light flex items-center justify-center";
+          if (dark && interactive) cls += " playable-square";
+          if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) cls += " sq-selected";
+          if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
+            cls += " sq-last-move";
+          }
+          if (interactive && activeMoves.forcedCapture && movableSet.has(key)) {
+            cls += " sq-forced-piece";
+          }
+          if (highlightMap[key] === "forced") {
+            cls += " sq-forced-piece";
+          }
+
+          sq.className = cls;
+          sq.setAttribute("role", "gridcell");
+
+          if (dark && showRayGuides && raySquares.has(key) && !board[r][c]) {
+            const rayDot = document.createElement("span");
+            rayDot.className = "h-2 w-2 rounded-full bg-amber-300/75 pointer-events-none";
+            sq.appendChild(rayDot);
+          }
+
+          const piece = board[r][c];
+          if (piece) {
+            sq.appendChild(buildPieceElement(piece));
+          }
+
+          if (destCaptureSet.has(key) || highlightMap[key] === "capture") {
+            const ring = document.createElement("div");
+            ring.className = "capture-ring";
+            sq.appendChild(ring);
+          } else if (destSlideSet.has(key) || highlightMap[key] === "slide") {
+            const dot = document.createElement("div");
+            dot.className = "move-dot";
+            sq.appendChild(dot);
+          }
+
+          if (interactive && typeof onSquareClick === "function") {
+            sq.addEventListener("click", () => onSquareClick(r, c));
+          }
+
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. SPECTATOR MODE (Live Simulated Feeds & Broadcast Controls)
+       ========================================================================= */
+    const SPECTATOR_FEEDS = [
+      { id: 0, p1: "KORN_BLITZ (TH)", p2: "VEX_STRIKE (SG)", c1: 168.5, c2: 162.0, titleKey: "specMatch1Label" },
+      { id: 1, p1: "SORA_HOT (JP)", p2: "NINE_APEX (TH)", c1: 141.2, c2: 149.8, titleKey: "specMatch2Label" },
+      { id: 2, p1: "RAY_CROWN (KR)", p2: "MIN_TACTIC (TH)", c1: 94.0, c2: 88.6, titleKey: "specMatch3Label" }
+    ];
+
+    let spectateState = {
+      feedIdx: 0,
+      board: createInitialBoard(),
+      turn: 1,
+      clocks: { 1: 168.5, 2: 162.0 },
+      stepTimer: 0,
+      lastMove: null,
+      showRayGuides: true,
+      cleanBroadcast: false,
+      logs: []
+    };
+
+    function selectSpectateMatch(idx) {
+      const feed = SPECTATOR_FEEDS[idx] || SPECTATOR_FEEDS[0];
+      spectateState.feedIdx = feed.id;
+      spectateState.board = createInitialBoard();
+      spectateState.turn = 1;
+      spectateState.clocks = { 1: feed.c1, 2: feed.c2 };
+      spectateState.stepTimer = 0;
+      spectateState.lastMove = null;
+      spectateState.logs = [`[${t(feed.titleKey)}] ${feed.p1} vs ${feed.p2}`];
+
+      [0, 1, 2].forEach((i) => {
+        const btn = document.getElementById(`specMatch${i + 1}Btn`);
+        if (!btn) return;
+        btn.className =
+          i === feed.id
+            ? "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-sky-500 bg-sky-50 text-sky-700"
+            : "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      });
+
+      renderSpectator();
+    }
+
+    function restartSpectateMatch() {
+      selectSpectateMatch(spectateState.feedIdx);
+    }
+
+    function toggleRayGuides() {
+      spectateState.showRayGuides = !spectateState.showRayGuides;
+      const btn = document.getElementById("toggleRayGuideBtn");
+      btn.querySelector("span").textContent = spectateState.showRayGuides ? t("rayGuidesOn") : t("rayGuidesOff");
+      btn.className = spectateState.showRayGuides
+        ? "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-amber-300 bg-amber-50 text-amber-800"
+        : "rounded-xl px-3 py-1.5 text-xs font-bold transition border border-slate-200 bg-white text-slate-600";
+      renderSpectator();
+    }
+
+    function toggleCleanBroadcast() {
+      spectateState.cleanBroadcast = !spectateState.cleanBroadcast;
+      document.body.classList.toggle("clean-broadcast", spectateState.cleanBroadcast);
+      document.getElementById("cleanExitBar").classList.toggle("hidden", !spectateState.cleanBroadcast);
+    }
+
+    function tickSpectatorFeed(dt) {
+      const activeP = spectateState.turn;
+      spectateState.clocks[activeP] = Math.max(0.5, +(spectateState.clocks[activeP] - dt).toFixed(1));
+      spectateState.stepTimer += dt;
+
+      if (spectateState.stepTimer >= 1.65) {
+        spectateState.stepTimer = 0;
+        const legal = getLegalMoves(spectateState.board, activeP);
+        if (legal.moves.length === 0) {
+          spectateState.board = createInitialBoard();
+          spectateState.turn = 1;
+          spectateState.logs.unshift("--- Loop reset: new exhibition round ---");
+        } else {
+          const chosen = legal.moves[Math.floor(Math.random() * legal.moves.length)];
+          spectateState.board = applyFullMoveToBoard(spectateState.board, chosen);
+          spectateState.lastMove = {
+            fromR: chosen.fromR,
+            fromC: chosen.fromC,
+            toR: chosen.endR,
+            toC: chosen.endC
+          };
+          spectateState.clocks[activeP] = +(spectateState.clocks[activeP] + 2.0).toFixed(1);
+          const capN = chosen.steps.filter((s) => s.capR !== null).length;
+          spectateState.logs.unshift(
+            `P${activeP}: ${coordToLabel(chosen.fromR, chosen.fromC)}→${coordToLabel(chosen.endR, chosen.endC)}${
+              capN > 0 ? ` [${t("captureLog", { count: capN })}]` : ""
+            }`
+          );
+          if (spectateState.logs.length > 80) spectateState.logs.pop();
+          spectateState.turn = activeP === 1 ? 2 : 1;
+        }
+      }
+      renderSpectator();
+    }
+
+    function renderSpectator() {
+      const feed = SPECTATOR_FEEDS[spectateState.feedIdx] || SPECTATOR_FEEDS[0];
+      document.getElementById("specP1Name").textContent = feed.p1;
+      document.getElementById("specP2Name").textContent = feed.p2;
+      document.getElementById("specP1Clock").textContent = formatClock(spectateState.clocks[1]);
+      document.getElementById("specP2Clock").textContent = formatClock(spectateState.clocks[2]);
+
+      const s1 = countPieces(spectateState.board, 1);
+      const s2 = countPieces(spectateState.board, 2);
+      document.getElementById("specP1Pieces").textContent = s1.total;
+      document.getElementById("specP1Hot").textContent = s1.hot;
+      document.getElementById("specP2Pieces").textContent = s2.total;
+      document.getElementById("specP2Hot").textContent = s2.hot;
+
+      const legal = getLegalMoves(spectateState.board, spectateState.turn);
+      document.getElementById("specForcedAlert").classList.toggle("hidden", !legal.forcedCapture);
+      document.getElementById("specChainAlert").classList.add("hidden");
+
+      const activePlayerName = spectateState.turn === 1 ? feed.p1 : feed.p2;
+      document.getElementById("specStatusText").textContent = `${t(feed.titleKey)} • ${t("turnMove", { player: activePlayerName })}`;
+
+      renderBoard("spectateBoard", spectateState.board, {
+        interactive: false,
+        lastMove: spectateState.lastMove,
+        showRayGuides: spectateState.showRayGuides
+      });
+
+      const logEl = document.getElementById("specLogList");
+      logEl.innerHTML = "";
+      spectateState.logs.forEach((line) => {
+        const row = document.createElement("div");
+        row.className = "rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-slate-700 font-mono-num";
+        row.textContent = line;
+        logEl.appendChild(row);
+      });
+    }
+
+    /* =========================================================================
+       9. RULES MODAL & INTERACTIVE TACTICAL MINI-BOARD
+       ========================================================================= */
+    let rulesPreset = "forced";
+
+    function openRulesModal() {
+      const modal = document.getElementById("rulesModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      renderRulesPreset(rulesPreset);
+    }
+
+    function closeRulesModal() {
+      const modal = document.getElementById("rulesModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function setRulesPreset(preset) {
+      rulesPreset = preset;
+      const btns = {
+        forced: document.getElementById("presetForcedBtn"),
+        hot: document.getElementById("presetHotBtn"),
+        chain: document.getElementById("presetChainBtn")
+      };
+      Object.keys(btns).forEach((k) => {
+        btns[k].className =
+          k === preset
+            ? "rounded-xl px-3 py-1.5 text-xs font-bold border border-sky-500 bg-sky-50 text-sky-700"
+            : "rounded-xl px-3 py-1.5 text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:text-slate-900";
+      });
+      renderRulesPreset(preset);
+    }
+
+    function renderRulesPreset(preset) {
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const highlightMap = {};
+      let captionKey = "demoForcedCap";
+
+      if (preset === "forced") {
+        captionKey = "demoForcedCap";
+        board[5][2] = { owner: 1, hot: false };
+        board[4][3] = { owner: 2, hot: false };
+        highlightMap["5,2"] = "forced";
+        highlightMap["3,4"] = "capture";
+      } else if (preset === "hot") {
+        captionKey = "demoHotCap";
+        board[6][1] = { owner: 1, hot: true };
+        board[4][3] = { owner: 2, hot: false };
+        highlightMap["5,2"] = "slide";
+        highlightMap["3,4"] = "capture";
+        highlightMap["5,0"] = "slide";
+      } else {
+        captionKey = "demoChainCap";
+        board[6][1] = { owner: 1, hot: false };
+        board[5][2] = { owner: 2, hot: false };
+        board[3][4] = { owner: 2, hot: false };
+        highlightMap["6,1"] = "forced";
+        highlightMap["4,3"] = "capture";
+        highlightMap["2,5"] = "capture";
+      }
+
+      document.getElementById("demoCaption").textContent = t(captionKey);
+      renderBoard("rulesMiniBoard", board, {
+        interactive: false,
+        highlightMap
+      });
+    }
+
+    /* =========================================================================
+       10. NAVIGATION & INITIALIZATION
+       ========================================================================= */
+    function switchMainTab(tab) {
+      const playEl = document.getElementById("playView");
+      const specEl = document.getElementById("spectateView");
+      const playBtn = document.getElementById("navPlayBtn");
+      const specBtn = document.getElementById("navSpectateBtn");
+
+      if (tab === "spectate") {
+        playEl.classList.add("hidden");
+        specEl.classList.remove("hidden");
+        specBtn.className =
+          "nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-amber-400 bg-amber-50 text-amber-800 shadow-xs";
+        playBtn.className =
+          "nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-slate-200 bg-white text-slate-600 hover:border-sky-400 hover:text-sky-700";
+        renderSpectator();
+      } else {
+        specEl.classList.add("hidden");
+        playEl.classList.remove("hidden");
+        playBtn.className =
+          "nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-sky-500 bg-sky-50 text-sky-700 shadow-xs";
+        specBtn.className =
+          "nav-tab rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition border border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:text-amber-700";
+        renderAll();
+      }
+    }
+
+    // Boot application
+    initFirebaseBackend();
+    startNewMatch(false);
+    selectSpectateMatch(0);
+    setLanguage(currentLang);
+  </script>
+</body>
+</html>
